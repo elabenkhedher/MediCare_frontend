@@ -19,4 +19,9 @@ export const authService = {
     // For JWT, logout is client-side
     return
   },
+
+  async updateProfile(data: Partial<User>): Promise<User> {
+    const response = await api.patch<User>("/api/auth/me/", data)
+    return response.data
+  },
 }

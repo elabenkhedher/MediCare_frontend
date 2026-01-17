@@ -33,9 +33,23 @@ export function Navbar() {
               {user?.role === 'doctor' ? 'Médecin' : user?.role === 'secretary' ? 'Secrétaire' : user?.role === 'patient' ? 'Patient' : user?.role}
             </p>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleLogout} title="Déconnexion">
-            <LogOut className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => router.push("/dashboard/profile")}
+              title="Mon Profil"
+            >
+              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <span className="text-xs font-bold">
+                  {user?.first_name?.[0]}{user?.last_name?.[0]}
+                </span>
+              </div>
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleLogout} title="Déconnexion">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </nav>

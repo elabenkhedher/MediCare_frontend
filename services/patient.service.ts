@@ -41,5 +41,10 @@ export const patientService = {
       },
     })
     return response.data
+  },
+
+  async getMyProfile(): Promise<Patient> {
+    const response = await api.get<Patient>("/api/patients/me/")
+    return response.data
   }
 }
