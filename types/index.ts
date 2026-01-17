@@ -1,0 +1,133 @@
+export interface User {
+  id: string
+  email: string
+  first_name: string
+  last_name: string
+  role: "doctor" | "secretary" | "patient" | "admin"
+  phone?: string
+}
+
+export interface Patient {
+  id: string
+  user_id: string
+  first_name: string
+  last_name: string
+  email: string
+  phone: string
+  date_of_birth: string
+  gender: string
+  blood_type?: string
+  address: string
+  city: string
+  postal_code: string
+  country: string
+  created_at: string
+}
+
+export interface DocumentMedical {
+  id: number
+  document_type: string
+  title: string
+  file: string
+  created_at: string
+  description: string
+}
+
+export interface MedicalDossier {
+  id: number
+  antecedents_personnels: string
+  antecedents_familiaux: string
+  allergies: string
+  maladies_chroniques: string
+  historique_medical: string
+  hospitalisations: string
+  chirurgies: string
+  intolerances: string
+  risques_particuliers: string
+  reaction_allergique_grave: boolean
+  maladies_actuelles: string
+  statut_chronique: boolean
+  date_diagnostic: string
+  vaccinations: string
+  rappels_vaccinaux: string
+  taille: number
+  poids: number
+  imc: number
+  tension_arterielle: string
+  frequence_cardiaque: number
+  temperature: number
+  examens_biologiques: string
+  examens_radiologiques: string
+  resultats_laboratoire: string
+  date_dernier_examen: string
+  traitements_en_cours: string
+  traitements_anterieurs: string
+  observance_traitement: string
+  notes_medecin: string
+  commentaires_specialistes: string
+  plan_suivi: string
+  date_mise_a_jour: string
+  documents: DocumentMedical[]
+}
+
+export interface Appointment {
+  id: string
+  patient: number
+  doctor: number
+  patient_name: string
+  doctor_name?: string
+  date: string
+  start_time: string
+  end_time: string
+  status: "pending" | "confirmed" | "completed" | "cancelled"
+  reason: string
+  notes?: string
+  created_at: string
+}
+
+export interface Consultation {
+  id: string
+  appointment: string
+  patient: string
+  patient_name?: string
+  doctor: string
+  diagnosis: string
+  treatment_plan: string
+  notes: string
+  created_at: string
+}
+
+export interface Medication {
+  name?: string
+  medication_name?: string
+  dosage: string
+  duration: string
+  instructions: string
+}
+
+export interface Prescription {
+  id: string
+  consultation: string
+  patient: string
+  patient_name?: string
+  doctor: string
+  items: Medication[]
+  notes: string
+  created_at: string
+}
+
+export interface AuthResponse {
+  access: string
+  refresh: string
+  role: string
+  username: string
+  user_id: number
+  otp_required: boolean
+}
+
+export interface TokenPayload {
+  user_id: string
+  email: string
+  role: string
+  exp: number
+}

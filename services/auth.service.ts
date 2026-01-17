@@ -1,0 +1,22 @@
+import api from "@/lib/api"
+import type { AuthResponse, User } from "@/types"
+
+export const authService = {
+  async login(email: string, password: string): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>("/api/auth/login/", {
+      username: email,
+      password,
+    })
+    return response.data
+  },
+
+  async getCurrentUser(): Promise<User> {
+    const response = await api.get<User>("/api/auth/me/", { skipRedirect: true })
+    return response.data
+  },
+
+  async logout() {
+    // For JWT, logout is client-side
+    return
+  },
+}
