@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Edit, Save, X, User, Activity, FileText, Clipboard, HeartPulse, Plus } from "lucide-react"
+import { Edit, Save, X, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
@@ -78,7 +78,7 @@ export default function PatientDetailPage() {
       formData.append("title", newDoc.title)
       formData.append("document_type", newDoc.type)
       formData.append("description", newDoc.description)
-      formData.append("file", newDoc.file)
+      formData.append("file_upload", newDoc.file)
 
       await patientService.uploadDocument(id as string, formData)
       setDocModalOpen(false)
@@ -88,6 +88,24 @@ export default function PatientDetailPage() {
     } catch (err) {
       console.error(err)
       alert("Erreur lors de l'ajout du document")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleDeleteDoc = async (docId: number) => {
+    if (!confirm("Êtes-vous sûr de vouloir supprimer ce document ? Cette action est irréversible.")) {
+      return
+    }
+
+    try {
+      setLoading(true)
+      await patientService.deleteDocument(docId)
+      await fetchData()
+      alert("Document supprimé avec succès!")
+    } catch (err) {
+      console.error(err)
+      alert("Erreur lors de la suppression du document")
     } finally {
       setLoading(false)
     }
@@ -445,7 +463,14 @@ export default function PatientDetailPage() {
                           <p className="text-xs text-muted-foreground">{doc.document_type} • {new Date(doc.created_at).toLocaleDateString("fr-FR")}</p>
                         </div>
                       </div>
-                      <Button variant="ghost" size="icon" onClick={() => window.open(doc.file, "_blank")}><FileText className="h-4 w-4" /></Button>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => window.open(doc.file, "_blank")} title="Voir le document">
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDeleteDoc(doc.id)} title="Supprimer">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   )) : (
                     <div className="col-span-full py-12 text-center">

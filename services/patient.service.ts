@@ -43,6 +43,10 @@ export const patientService = {
     return response.data
   },
 
+  async deleteDocument(documentId: string | number): Promise<void> {
+    await api.delete(`/api/documents/${documentId}/`)
+  },
+
   async getMyProfile(): Promise<Patient> {
     const response = await api.get<Patient>("/api/patients/me/")
     return response.data
