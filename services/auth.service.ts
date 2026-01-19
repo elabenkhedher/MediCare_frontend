@@ -2,10 +2,11 @@ import api from "@/lib/api"
 import type { AuthResponse, User } from "@/types"
 
 export const authService = {
-  async login(email: string, password: string): Promise<AuthResponse> {
+  async login(email: string, password: string, otp_token?: string): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>("/api/auth/login/", {
       username: email,
       password,
+      otp_token, // Send if available
     })
     return response.data
   },

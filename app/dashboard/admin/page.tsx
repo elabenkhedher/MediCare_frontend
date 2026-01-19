@@ -7,14 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Users, UserPlus, Settings, Trash2 } from "lucide-react"
+import { Users, UserPlus, Settings } from "lucide-react"
 import api from "@/lib/api"
-import { User } from "@/types"
 
 export default function AdminDashboardPage() {
   const { user } = useCurrentUser()
-  const [users, setUsers] = useState<User[]>([])
   const [stats, setStats] = useState([
     {
       title: "Utilisateurs totaux",
@@ -46,15 +43,6 @@ export default function AdminDashboardPage() {
     phone: "",
   })
 
-  const fetchUsers = async () => {
-    try {
-      const response = await api.get<User[]>('/api/auth/users/')
-      setUsers(response.data)
-    } catch (error) {
-      console.error('Failed to fetch users:', error)
-    }
-  }
-
   const fetchStats = async () => {
     try {
       const response = await api.get('/api/auth/stats/')
@@ -78,21 +66,8 @@ export default function AdminDashboardPage() {
   }
 
   useEffect(() => {
-    fetchUsers()
     fetchStats()
   }, [])
-
-  const handleDeleteUser = async (userId: string) => {
-    if (confirm('Are you sure you want to delete this user?')) {
-      try {
-        await api.delete(`/api/auth/users/${userId}/`)
-        fetchUsers()
-        fetchStats()
-      } catch (error) {
-        console.error('Failed to delete user:', error)
-      }
-    }
-  }
 
   const handleCreateUser = async () => {
     try {
@@ -113,11 +88,12 @@ export default function AdminDashboardPage() {
         role: "",
         phone: "",
       })
-      // Refetch users and stats
-      fetchUsers()
+      // Refetch stats
       fetchStats()
+      alert("Utilisateur créé avec succès !")
     } catch (error) {
       console.error('Failed to create user:', error)
+      alert("Erreur lors de la création de l'utilisateur")
     }
   }
 
@@ -125,7 +101,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Tableau de Bord Administrateur</h1>
-        <p className="text-muted-foreground mt-2">Gérer les utilisateurs et les paramètres du système</p>
+        <p className="text-muted-foreground mt-2">Vue d'ensemble et gestion rapide</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -224,7 +200,7 @@ export default function AdminDashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Settings className="h-5 w-5" />
-              Gestion du système
+              Getion du système
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -245,49 +221,6 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Tous les utilisateurs</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nom complet</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Rôle</TableHead>
-                <TableHead>Téléphone</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell>{u.first_name} {u.last_name}</TableCell>
-                  <TableCell>{u.email}</TableCell>
-                  <TableCell className="capitalize">{
-                    u.role === 'doctor' ? 'Médecin' :
-                      u.role === 'secretary' ? 'Secrétaire' :
-                        u.role === 'patient' ? 'Patient' :
-                          u.role === 'admin' ? 'Administrateur' : u.role
-                  }</TableCell>
-                  <TableCell>{u.phone || '-'}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => handleDeleteUser(u.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </div>
   )
 }

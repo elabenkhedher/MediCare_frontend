@@ -91,6 +91,8 @@ export function PatientProfile({ patient, user, onRefresh }: PatientProfileProps
                 onSuccess={() => onRefresh?.()}
             />
 
+
+
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">

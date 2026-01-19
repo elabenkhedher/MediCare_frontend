@@ -5,6 +5,7 @@ export interface User {
   last_name: string
   role: "doctor" | "secretary" | "patient" | "admin"
   phone?: string
+  is_in_consultation: boolean
 }
 
 export interface Patient {

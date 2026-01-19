@@ -70,6 +70,9 @@ export function StaffProfile({ user, onRefresh }: StaffProfileProps) {
                 </CardContent>
             </Card>
 
+
+
+
             <EditProfileModal
                 user={user}
                 isOpen={isEditModalOpen}

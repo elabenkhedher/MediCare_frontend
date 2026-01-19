@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Calendar, ClipboardList, Phone, Check, X, Trash2, Clock } from "lucide-react"
+import { Users, Calendar, ClipboardList, Phone, Check, X, Trash2, Clock, Keyboard } from "lucide-react"
 import api from "@/lib/api"
+import { Kbd } from "@/components/ui/kbd"
 
 interface Appointment {
   id: string
@@ -20,6 +21,27 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UserPlus, Plus } from "lucide-react"
+
+/**
+ * ============================================================================
+ * RACCOURCIS CLAVIER - DASHBOARD SECRÉTAIRE
+ * ============================================================================
+ * 
+ * Ce composant implémente des raccourcis clavier pour améliorer la productivité
+ * du secrétaire médical. Les raccourcis sont gérés via useEffect et 
+ * window.addEventListener("keydown").
+ * 
+ * RACCOURCIS DISPONIBLES:
+ * - Touche "P" : Ouvre le formulaire d'ajout de patient
+ * - Touche "R" : Ouvre le formulaire d'ajout de rendez-vous
+ * 
+ * CONTRAINTES:
+ * - Les raccourcis ne se déclenchent PAS quand un input/textarea est focus
+ * - Ils fonctionnent uniquement dans le dashboard secrétaire
+ * - Le composant Kbd est utilisé uniquement pour l'affichage, pas la logique
+ * 
+ * ============================================================================
+ */
 
 export default function SecretaryDashboardPage() {
   const { user } = useCurrentUser()
@@ -52,7 +74,7 @@ export default function SecretaryDashboardPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [tasks, setTasks] = useState<string[]>([])
 
-  // State for forms
+  // State for forms (contrôlés par useState pour les modals)
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false)
   const [isAddAppointmentOpen, setIsAddAppointmentOpen] = useState(false)
   const [doctors, setDoctors] = useState<any[]>([])
@@ -68,6 +90,80 @@ export default function SecretaryDashboardPage() {
   // State for appointment management
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null)
+
+  // ============================================================================
+  // GESTION DES RACCOURCIS CLAVIER
+  // ============================================================================
+
+  /**
+   * Vérifie si un élément de saisie est actuellement focus.
+   * Les raccourcis clavier ne doivent pas se déclencher quand l'utilisateur
+   * est en train de taper dans un champ de formulaire.
+   */
+  const isInputFocused = useCallback((): boolean => {
+    const activeElement = document.activeElement
+    if (!activeElement) return false
+
+    const tagName = activeElement.tagName.toLowerCase()
+    // Liste des éléments où les raccourcis doivent être désactivés
+    const inputElements = ['input', 'textarea', 'select']
+
+    // Vérifier aussi si l'élément est contentEditable
+    const isContentEditable = activeElement.getAttribute('contenteditable') === 'true'
+
+    return inputElements.includes(tagName) || isContentEditable
+  }, [])
+
+  /**
+   * Gestionnaire d'événements clavier.
+   * Écoute les touches P et R pour ouvrir les modals correspondants.
+   */
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    // Ne rien faire si un input est focus
+    if (isInputFocused()) return
+
+    // Ne rien faire si une modal est déjà ouverte
+    if (isAddPatientOpen || isAddAppointmentOpen || isRescheduleOpen) return
+
+    // Ignorer les raccourcis avec modificateurs (Ctrl, Alt, Meta)
+    if (event.ctrlKey || event.altKey || event.metaKey) return
+
+    const key = event.key.toLowerCase()
+
+    switch (key) {
+      case 'p':
+        // Touche P : Ouvrir le formulaire d'ajout de patient
+        event.preventDefault()
+        setIsAddPatientOpen(true)
+        break
+      case 'r':
+        // Touche R : Ouvrir le formulaire d'ajout de rendez-vous
+        event.preventDefault()
+        setIsAddAppointmentOpen(true)
+        break
+      default:
+        // Autres touches : ne rien faire
+        break
+    }
+  }, [isInputFocused, isAddPatientOpen, isAddAppointmentOpen, isRescheduleOpen])
+
+  /**
+   * useEffect pour attacher/détacher l'écouteur d'événements clavier.
+   * L'écouteur est nettoyé lors du démontage du composant.
+   */
+  useEffect(() => {
+    // Attacher l'écouteur d'événements
+    window.addEventListener('keydown', handleKeyDown)
+
+    // Fonction de nettoyage
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [handleKeyDown])
+
+  // ============================================================================
+  // FIN DE LA GESTION DES RACCOURCIS CLAVIER
+  // ============================================================================
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
@@ -163,14 +259,63 @@ export default function SecretaryDashboardPage() {
   }, [])
 
   const handleCreatePatient = async () => {
+    // Validation côté client
+    if (!newPatient.first_name || !newPatient.last_name) {
+      alert("Veuillez renseigner le prénom et le nom du patient")
+      return
+    }
+    if (!newPatient.email) {
+      alert("Veuillez renseigner l'email du patient")
+      return
+    }
+    if (!newPatient.password) {
+      alert("Veuillez renseigner un mot de passe")
+      return
+    }
+    if (newPatient.password !== newPatient.password2) {
+      alert("Les mots de passe ne correspondent pas")
+      return
+    }
+
     try {
-      await api.post('/api/auth/signup/', { ...newPatient, username: newPatient.email, role: 'patient' })
+      await api.post('/api/auth/signup/', {
+        ...newPatient,
+        username: newPatient.email,
+        role: 'patient'
+      })
       setIsAddPatientOpen(false)
+      // Réinitialiser le formulaire
+      setNewPatient({ first_name: "", last_name: "", email: "", phone: "", password: "", password2: "" })
       fetchData() // Refresh
       alert("Patient créé avec succès !")
-    } catch (e) {
+    } catch (e: any) {
       console.error(e)
-      alert("Erreur lors de la création du patient")
+      let errorMsg = "Erreur lors de la création du patient"
+
+      if (e.response?.data) {
+        const data = e.response.data
+        // Afficher les erreurs spécifiques du backend
+        if (typeof data === 'string') {
+          errorMsg = data
+        } else if (data.error) {
+          errorMsg = data.error
+        } else if (data.detail) {
+          errorMsg = data.detail
+        } else if (data.username) {
+          errorMsg = "Cet email/nom d'utilisateur est déjà utilisé"
+        } else if (data.email) {
+          errorMsg = "Cet email est déjà utilisé ou invalide"
+        } else if (data.password2) {
+          errorMsg = "Les mots de passe ne correspondent pas"
+        } else {
+          // Afficher toutes les erreurs
+          errorMsg = Object.entries(data)
+            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+            .join('\n')
+        }
+      }
+
+      alert(errorMsg)
     }
   }
 
@@ -190,6 +335,8 @@ export default function SecretaryDashboardPage() {
         end_time: endTime || "10:30" // Fallback only if calculation failed
       })
       setIsAddAppointmentOpen(false)
+      // Réinitialiser le formulaire
+      setNewAppointment({ patient: "", doctor: "", date: "", start_time: "", end_time: "" })
       fetchData()
       alert("Rendez-vous programmé avec succès !")
     } catch (e: any) {
@@ -213,15 +360,21 @@ export default function SecretaryDashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* En-tête avec boutons d'action et indication des raccourcis */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Bienvenue, {user?.first_name} !</h1>
           <p className="text-muted-foreground mt-2">Gérez les opérations de la clinique et la coordination des patients</p>
         </div>
         <div className="flex gap-2">
+          {/* Dialog Ajouter Patient - Contrôlé par useState */}
           <Dialog open={isAddPatientOpen} onOpenChange={setIsAddPatientOpen}>
             <DialogTrigger asChild>
-              <Button><UserPlus className="mr-2 h-4 w-4" /> Ajouter Patient</Button>
+              <Button>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Ajouter Patient
+                <Kbd className="ml-2">P</Kbd>
+              </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Enregistrer un nouveau patient</DialogTitle></DialogHeader>
@@ -239,9 +392,14 @@ export default function SecretaryDashboardPage() {
             </DialogContent>
           </Dialog>
 
+          {/* Dialog Nouveau Rendez-vous - Contrôlé par useState */}
           <Dialog open={isAddAppointmentOpen} onOpenChange={setIsAddAppointmentOpen}>
             <DialogTrigger asChild>
-              <Button variant="secondary"><Plus className="mr-2 h-4 w-4" /> Nouveau Rendez-vous</Button>
+              <Button variant="secondary">
+                <Plus className="mr-2 h-4 w-4" />
+                Nouveau Rendez-vous
+                <Kbd className="ml-2">R</Kbd>
+              </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Programmer un rendez-vous</DialogTitle></DialogHeader>
@@ -270,6 +428,29 @@ export default function SecretaryDashboardPage() {
         </div>
       </div>
 
+      {/* Carte des raccourcis clavier - Affichage uniquement via Kbd */}
+      <Card className="border-dashed">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium flex items-center gap-2">
+            <Keyboard className="h-4 w-4" />
+            Raccourcis clavier
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-6 text-sm">
+            <div className="flex items-center gap-2">
+              <Kbd>P</Kbd>
+              <span className="text-muted-foreground">Ajouter un patient</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Kbd>R</Kbd>
+              <span className="text-muted-foreground">Nouveau rendez-vous</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Cartes de statistiques */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon
@@ -289,6 +470,7 @@ export default function SecretaryDashboardPage() {
         })}
       </div>
 
+      {/* Section principale avec rendez-vous et tâches */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
@@ -350,6 +532,8 @@ export default function SecretaryDashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Dialog Reprogrammer Rendez-vous */}
       <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Reprogrammer le rendez-vous</DialogTitle></DialogHeader>

@@ -3,7 +3,7 @@
 import { useAuth } from "./useAuth"
 
 export const useCurrentUser = () => {
-  const { user, loading, error, logout } = useAuth()
+  const { user, loading, error, logout, checkAuth } = useAuth()
 
   const hasRole = (role: string | string[]) => {
     if (!user) return false
@@ -13,5 +13,5 @@ export const useCurrentUser = () => {
     return user.role === role
   }
 
-  return { user, loading, error, hasRole, logout }
+  return { user, loading, error, hasRole, logout, refreshUser: checkAuth }
 }

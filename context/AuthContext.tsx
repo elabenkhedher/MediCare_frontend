@@ -8,7 +8,7 @@ import api from '@/lib/api'
 interface AuthContextType {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, otp_token?: string) => Promise<any>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
@@ -19,9 +19,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, otp_token?: string) => {
     try {
-      const response = await authService.login(email, password)
+      const response = await authService.login(email, password, otp_token)
       localStorage.setItem('access_token', response.access)
       localStorage.setItem('refresh_token', response.refresh)
       api.defaults.headers.common['Authorization'] = `Bearer ${response.access}`
@@ -32,7 +32,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         last_name: '',
         role: response.role as "doctor" | "secretary" | "patient" | "admin",
         phone: '',
+        is_in_consultation: false,
       })
+      return response
     } catch (error) {
       console.error('Login failed:', error)
       throw error

@@ -58,7 +58,7 @@ export default function ProfilePage() {
     if (!user) return null
 
     return (
-        <div className="space-y-6">
+        <div className="container mx-auto max-w-4xl space-y-6 p-4">
             <h1 className="text-3xl font-bold">Mon Profil</h1>
             {user.role === "patient" && patientData ? (
                 <PatientProfile

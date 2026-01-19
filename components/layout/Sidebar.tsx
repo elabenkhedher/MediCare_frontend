@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils"
 const MENU_ITEMS = [
   { label: "Tableau de Bord", href: "/dashboard", icon: LayoutDashboard },
   { label: "Patients", href: "/dashboard/patients", icon: Users, roles: ["doctor", "secretary"] },
-  { label: "Rendez-vous", href: "/dashboard/appointments", icon: Calendar },
+  { label: "Rendez-vous", href: "/dashboard/appointments", icon: Calendar, roles: ["doctor", "secretary", "patient"] },
+  { label: "Utilisateurs", href: "/dashboard/admin/users", icon: Users, roles: ["admin"] },
   { label: "Consultations", href: "/dashboard/consultations", icon: Stethoscope, roles: ["doctor"] },
   { label: "Ordonnances", href: "/dashboard/prescriptions", icon: Pill, roles: ["doctor", "patient"] },
 ]

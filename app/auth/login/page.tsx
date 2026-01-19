@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/context/AuthContext"
 
-
 export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -21,20 +20,28 @@ export default function LoginPage() {
   const router = useRouter()
   const { login } = useAuth()
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
     setError(null)
 
     try {
       setLoading(true)
-      await login(credentials.email, credentials.password)
+      // Send login request, optionally with OTP token
+      const response = await login(credentials.email, credentials.password)
       router.push("/dashboard")
-    } catch {
+    } catch (err: any) {
+      console.log("Login Error Full:", err);
       setError("Identifiants de connexion invalides")
     } finally {
       setLoading(false)
     }
   }
+
+
+
+
+
+
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-muted">
