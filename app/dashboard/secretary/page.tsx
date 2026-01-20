@@ -244,8 +244,8 @@ export default function SecretaryDashboardPage() {
       setAppointments(apptData)
 
       // Fetch users for dropdowns
-      const usersRes = await api.get('/api/auth/users/')
-      const allUsers = usersRes.data
+      const usersRes = await api.get<any>('/api/auth/users/')
+      const allUsers = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data.results || [])
       setDoctors(allUsers.filter((u: any) => u.role === 'doctor'))
       setPatients(allUsers.filter((u: any) => u.role === 'patient'))
 

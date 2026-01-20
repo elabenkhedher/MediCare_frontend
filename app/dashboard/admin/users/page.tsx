@@ -17,8 +17,10 @@ export default function AdminUsersPage() {
 
     const fetchUsers = async () => {
         try {
-            const response = await api.get<User[]>('/api/auth/users/')
-            setUsers(response.data)
+            const response = await api.get<any>('/api/auth/users/')
+            const data = response.data
+            // Handle both array and paginated response
+            setUsers(Array.isArray(data) ? data : data.results || [])
         } catch (error) {
             console.error('Failed to fetch users:', error)
         }

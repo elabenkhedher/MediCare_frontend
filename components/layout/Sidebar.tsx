@@ -15,6 +15,10 @@ const MENU_ITEMS = [
   { label: "Consultations", href: "/dashboard/consultations", icon: Stethoscope, roles: ["doctor"] },
   { label: "Ordonnances", href: "/dashboard/prescriptions", icon: Pill, roles: ["doctor", "patient"] },
   { label: "Mes Médicaments", href: "/dashboard/doctor/medications", icon: Pill, roles: ["doctor"] },
+  { label: "Disponibilités", href: "/dashboard/doctor/availability", icon: Calendar, roles: ["doctor"] },
+  { label: "Journal d'Audit", href: "/dashboard/admin/audit", icon: Calendar, roles: ["admin"] },
+
+
 ]
 
 export function Sidebar() {

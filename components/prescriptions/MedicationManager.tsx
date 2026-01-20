@@ -32,9 +32,12 @@ export function MedicationManager() {
         try {
             setLoading(true)
             const data = await medicationService.getAll()
-            setMedications(data)
+            // Handle both array and paginated response
+            const meds = Array.isArray(data) ? data : (data as any).results || []
+            setMedications(meds)
         } catch (error) {
             console.error("Failed to load medications", error)
+            setMedications([])
         } finally {
             setLoading(false)
         }
