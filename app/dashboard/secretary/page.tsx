@@ -90,6 +90,7 @@ export default function SecretaryDashboardPage() {
   // State for appointment management
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null)
+  const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA')) // YYYY-MM-DD local
 
   // ============================================================================
   // GESTION DES RACCOURCIS CLAVIER
@@ -473,48 +474,57 @@ export default function SecretaryDashboardPage() {
       {/* Section principale avec rendez-vous et tâches */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Rendez-vous du jour</CardTitle>
+            <Input
+              type="date"
+              className="w-40 h-8"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+            />
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {appointments.length > 0 ? appointments.map((appointment) => (
-                <div key={appointment.id} className="flex items-center justify-between p-3 bg-muted rounded">
-                  <div>
-                    <p className="font-medium">{appointment.doctor_name} - {appointment.patient_name}</p>
-                    <p className="text-sm text-muted-foreground">{appointment.appointment_time}</p>
-                    <span className={`px-2 py-0.5 text-xs rounded mt-1 inline-block ${appointment.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                      appointment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                        appointment.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                          'bg-gray-100 text-gray-800'
-                      }`}>
-                      {appointment.status === 'confirmed' ? 'Confirmé' :
-                        appointment.status === 'pending' ? 'En attente' :
-                          appointment.status === 'cancelled' ? 'Annulé' : appointment.status}
-                    </span>
+              {appointments.filter(a => (a as any).date === selectedDate).length > 0 ?
+                appointments.filter(a => (a as any).date === selectedDate).map((appointment) => (
+                  <div key={appointment.id} className="flex items-center justify-between p-3 bg-muted rounded">
+                    <div>
+                      <p className="font-medium">{appointment.doctor_name} - {appointment.patient_name}</p>
+                      <p className="text-sm text-muted-foreground">{appointment.appointment_time}</p>
+                      <span className={`px-2 py-0.5 text-xs rounded mt-1 inline-block ${appointment.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                        appointment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          appointment.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                            appointment.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                              'bg-gray-100 text-gray-800'
+                        }`}>
+                        {appointment.status === 'confirmed' ? 'Confirmé' :
+                          appointment.status === 'pending' ? 'En attente' :
+                            appointment.status === 'completed' ? 'Terminé' :
+                              appointment.status === 'cancelled' ? 'Annulé' : appointment.status}
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      {appointment.status === 'pending' && (
+                        <>
+                          <Button variant="ghost" size="icon" onClick={() => handleStatusChange(appointment.id, 'confirmed')} title="Confirmer">
+                            <Check className="h-4 w-4 text-green-600" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleStatusChange(appointment.id, 'cancelled')} title="Annuler">
+                            <X className="h-4 w-4 text-red-600" />
+                          </Button>
+                        </>
+                      )}
+                      <Button variant="ghost" size="icon" onClick={() => openReschedule(appointment)} title="Reprogrammer">
+                        <Clock className="h-4 w-4 text-blue-600" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(appointment.id)} title="Supprimer">
+                        <Trash2 className="h-4 w-4 text-gray-600" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    {appointment.status === 'pending' && (
-                      <>
-                        <Button variant="ghost" size="icon" onClick={() => handleStatusChange(appointment.id, 'confirmed')} title="Confirmer">
-                          <Check className="h-4 w-4 text-green-600" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleStatusChange(appointment.id, 'cancelled')} title="Annuler">
-                          <X className="h-4 w-4 text-red-600" />
-                        </Button>
-                      </>
-                    )}
-                    <Button variant="ghost" size="icon" onClick={() => openReschedule(appointment)} title="Reprogrammer">
-                      <Clock className="h-4 w-4 text-blue-600" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(appointment.id)} title="Supprimer">
-                      <Trash2 className="h-4 w-4 text-gray-600" />
-                    </Button>
-                  </div>
-                </div>
-              )) : (
-                <p className="text-sm text-muted-foreground">Aucun rendez-vous aujourd'hui</p>
-              )}
+                )) : (
+                  <p className="text-sm text-muted-foreground">Aucun rendez-vous aujourd'hui</p>
+                )}
             </div>
           </CardContent>
         </Card>

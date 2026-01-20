@@ -78,7 +78,8 @@ export function FloatingChat() {
             const fetchContacts = async () => {
                 try {
                     const data = await chatService.getContacts()
-                    setContacts(data)
+                    // Handle paginated response
+                    setContacts(Array.isArray(data) ? data : (data as any).results || [])
                 } catch (error) {
                     console.error("Failed to fetch contacts", error)
                 }
@@ -93,7 +94,8 @@ export function FloatingChat() {
             const fetchMessages = async () => {
                 try {
                     const data = await chatService.getMessages(selectedContact.id)
-                    setMessages(data)
+                    // Handle paginated response
+                    setMessages(Array.isArray(data) ? data : (data as any).results || [])
                     // Mark as read
                     await chatService.markAsRead(Number(selectedContact.id))
                 } catch (error) {

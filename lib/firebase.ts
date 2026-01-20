@@ -28,21 +28,20 @@ if (configValid) {
     }
 }
 
-// Initialize Messaging
-let messaging: any = null;
+// Initialize Messaging helper
+export const getMessagingInstance = async () => {
+    if (typeof window === "undefined" || !app) return null;
 
-if (typeof window !== "undefined" && app) {
-    isSupported().then((supported) => {
+    try {
+        const supported = await isSupported();
         if (supported) {
-            try {
-                messaging = getMessaging(app);
-            } catch (e) {
-                console.error("Firebase messaging initialization failed:", e);
-            }
+            return getMessaging(app);
         }
-    }).catch(err => {
-        console.error("Firebase isSupported check failed:", err);
-    });
-}
+        return null;
+    } catch (e) {
+        console.error("Firebase messaging check failed:", e);
+        return null;
+    }
+};
 
-export { app, messaging };
+export { app };

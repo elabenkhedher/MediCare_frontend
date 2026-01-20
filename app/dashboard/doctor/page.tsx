@@ -10,6 +10,8 @@ import { consultationService } from "@/services/consultation.service"
 import { prescriptionService } from "@/services/prescription.service"
 import type { Appointment, Consultation, Prescription } from "@/types"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -30,6 +32,7 @@ export default function DoctorDashboardPage() {
   const [openPrescription, setOpenPrescription] = useState(false)
   const [selectedAptId, setSelectedAptId] = useState<string | null>(null)
   const [selectedAptType, setSelectedAptType] = useState<"consultation" | "prescription" | null>(null)
+  const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA')) // YYYY-MM-DD local
   const [stats, setStats] = useState([
     {
       title: "Mes Patients",
@@ -84,9 +87,8 @@ export default function DoctorDashboardPage() {
         }
       }))
 
-      // Filter for today's appointments
-      const today = new Date().toISOString().split('T')[0]
-      const todayApts = aptsRes.filter((apt: Appointment) => apt.date === today)
+      // Filter by selected date
+      const todayApts = aptsRes.filter((apt: Appointment) => apt.date === selectedDate)
       setAppointments(todayApts)
 
       // Process recent activity
@@ -113,7 +115,7 @@ export default function DoctorDashboardPage() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedDate])
 
   return (
     <div className="space-y-6">
@@ -212,8 +214,14 @@ export default function DoctorDashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Emploi du temps du jour</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Emploi du temps</CardTitle>
+            <Input
+              type="date"
+              className="w-40 h-8"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+            />
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -224,10 +232,15 @@ export default function DoctorDashboardPage() {
                   <div key={apt.id} className="flex items-center justify-between p-3 bg-muted rounded border border-transparent hover:border-primary/20 transition-all">
                     <div className="space-y-1">
                       <p className="font-medium">{apt.patient_name}</p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Activity className="h-3 w-3" />
-                        {apt.start_time} - {apt.reason}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Activity className="h-3 w-3" />
+                          {apt.start_time} - {apt.reason}
+                        </p>
+                        <Badge variant={apt.status === 'completed' ? 'default' : 'secondary'} className="text-[10px] px-1 h-4">
+                          {apt.status === 'completed' ? 'Terminé' : apt.status}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <Dialog>
