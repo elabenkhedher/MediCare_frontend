@@ -1,18 +1,19 @@
-"use client"
-
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { prescriptionService } from "@/services/prescription.service"
-import type { Medication } from "@/types"
-import { Trash2, Plus } from "lucide-react"
+import { medicationService } from "@/services/medication.service"
+import type { Medication, PrescriptionItem } from "@/types"
+import { Trash2, Plus, Check, ChevronsUpDown } from "lucide-react"
 import { patientService } from "@/services/patient.service"
 import { consultationService } from "@/services/consultation.service"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useEffect } from "react"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 import type { Patient, Consultation } from "@/types"
 
 interface PrescriptionFormProps {
@@ -25,21 +26,33 @@ interface PrescriptionFormProps {
 export function PrescriptionForm({ consultationId, patientId, doctorId, onSuccess }: PrescriptionFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [medications, setMedications] = useState<Medication[]>([])
+  const [medications, setMedications] = useState<PrescriptionItem[]>([])
+  const [availableMedications, setAvailableMedications] = useState<Medication[]>([])
   const [patients, setPatients] = useState<Patient[]>([])
   const [consultations, setConsultations] = useState<Consultation[]>([])
   const [selectedPatientId, setSelectedPatientId] = useState(patientId || "")
   const [selectedConsultationId, setSelectedConsultationId] = useState(consultationId || "")
+  const [openCombobox, setOpenCombobox] = useState(false)
   const [formData, setFormData] = useState({
     notes: "",
     expiry_date: "",
   })
 
   useEffect(() => {
+    loadMedications()
     if (!patientId) {
       patientService.getPatients().then(setPatients).catch(console.error)
     }
   }, [patientId])
+
+  const loadMedications = async () => {
+    try {
+      const data = await medicationService.getAll()
+      setAvailableMedications(data)
+    } catch (err) {
+      console.error("Failed to load medications", err)
+    }
+  }
 
   useEffect(() => {
     if (!consultationId) {
@@ -47,16 +60,26 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, onSucces
     }
   }, [consultationId])
 
-  const addMedication = () => {
-    setMedications([...medications, { name: "", dosage: "", duration: "", instructions: "" }])
+  const addMedication = (med?: Medication) => {
+    const newItem: PrescriptionItem = med ? {
+      medication: med.id,
+      name: med.name,
+      dosage: med.strength || "",
+      duration: med.default_duration || "",
+      instructions: med.instructions || ""
+    } : { name: "", dosage: "", duration: "", instructions: "" }
+
+    setMedications([...medications, newItem])
+    setOpenCombobox(false)
   }
 
   const removeMedication = (index: number) => {
     setMedications(medications.filter((_, i) => i !== index))
   }
 
-  const updateMedication = (index: number, field: keyof Medication, value: string) => {
+  const updateMedication = (index: number, field: keyof PrescriptionItem, value: string) => {
     const updated = [...medications]
+    // @ts-ignore
     updated[index][field] = value
     setMedications(updated)
   }
@@ -153,10 +176,41 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, onSucces
           <div>
             <div className="flex items-center justify-between mb-4">
               <Label>Médicaments</Label>
-              <Button type="button" variant="outline" size="sm" onClick={addMedication}>
-                <Plus className="h-4 w-4 mr-1" />
-                Ajouter un médicament
-              </Button>
+              <div className="flex gap-2">
+                <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" aria-expanded={openCombobox} className="justify-between">
+                      Sélectionner un médicament...
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0">
+                    <Command>
+                      <CommandInput placeholder="Rechercher médicament..." />
+                      <CommandList>
+                        <CommandEmpty>Aucun médicament trouvé.</CommandEmpty>
+                        <CommandGroup>
+                          {availableMedications.map((med) => (
+                            <CommandItem
+                              key={med.id}
+                              value={med.name}
+                              onSelect={() => addMedication(med)}
+                            >
+                              <Check className={cn("mr-2 h-4 w-4", "opacity-0")} />
+                              {med.name} {med.strength}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+
+                <Button type="button" variant="secondary" size="sm" onClick={() => addMedication()}>
+                  <Plus className="h-4 w-4 mr-1" />
+                  Autre
+                </Button>
+              </div>
             </div>
 
             {medications.map((med, index) => (
@@ -208,7 +262,7 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, onSucces
             ))}
             {medications.length === 0 && (
               <p className="text-sm text-muted-foreground text-center py-4 border-2 border-dashed rounded-lg">
-                Aucun médicament ajouté. Cliquez sur le bouton ci-dessus pour commencer.
+                Aucun médicament ajouté. Recherchez ou ajoutez manuellement.
               </p>
             )}
           </div>

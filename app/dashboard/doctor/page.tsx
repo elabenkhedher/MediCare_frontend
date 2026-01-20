@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Calendar, Stethoscope, Pill, Activity, Plus } from "lucide-react"
+import { Users, Calendar, Stethoscope, Pill, Activity, Plus, Keyboard } from "lucide-react"
 import api from "@/lib/api"
 import { appointmentService } from "@/services/appointment.service"
 import { consultationService } from "@/services/consultation.service"
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { ConsultationForm } from "@/components/consultations/ConsultationForm"
 import { PrescriptionForm } from "@/components/prescriptions/PrescriptionForm"
+import { Kbd } from "@/components/ui/kbd"
 
 export default function DoctorDashboardPage() {
   const { user } = useCurrentUser()
@@ -127,6 +128,7 @@ export default function DoctorDashboardPage() {
               <Button className="gap-2">
                 <Plus className="h-4 w-4" />
                 Nouvelle Consultation
+                <Kbd className="ml-2">C</Kbd>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
@@ -148,6 +150,7 @@ export default function DoctorDashboardPage() {
               <Button variant="outline" className="gap-2 text-primary border-primary hover:bg-primary/5">
                 <Plus className="h-4 w-4" />
                 Nouvelle Ordonnance
+                <Kbd className="ml-2">O</Kbd>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -165,6 +168,28 @@ export default function DoctorDashboardPage() {
           </Dialog>
         </div>
       </div>
+
+      {/* Carte des raccourcis clavier - Affichage uniquement via Kbd */}
+      <Card className="border-dashed">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium flex items-center gap-2">
+            <Keyboard className="h-4 w-4" />
+            Raccourcis clavier (Fonctionnent partout dans le dashboard)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-6 text-sm">
+            <div className="flex items-center gap-2">
+              <Kbd>C</Kbd>
+              <span className="text-muted-foreground">Nouvelle Consultation</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Kbd>O</Kbd>
+              <span className="text-muted-foreground">Nouvelle Ordonnance</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => {

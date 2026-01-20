@@ -11,26 +11,33 @@ import { Button } from "@/components/ui/button"
 import { Archive, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 
+import { ConsultationDialog } from "@/components/consultations/ConsultationDialog"
+import { Plus } from "lucide-react"
+import { useCurrentUser } from "@/hooks/useCurrentUser"
+import { Kbd } from "@/components/ui/kbd"
+
 export default function ConsultationsPage() {
+  const { user } = useCurrentUser()
   const [consultations, setConsultations] = useState<Consultation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showNewDialog, setShowNewDialog] = useState(false)
 
   useEffect(() => {
-    const fetchConsultations = async () => {
-      try {
-        setLoading(true)
-        const data = await consultationService.getConsultations()
-        setConsultations(data)
-      } catch {
-        setError("Failed to load consultations")
-      } finally {
-        setLoading(false)
-      }
-    }
-
     fetchConsultations()
   }, [])
+
+  const fetchConsultations = async () => {
+    try {
+      setLoading(true)
+      const data = await consultationService.getConsultations()
+      setConsultations(data)
+    } catch {
+      setError("Failed to load consultations")
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const handleArchive = async (id: string) => {
     if (!confirm("Voulez-vous vraiment archiver cette consultation ?")) return
@@ -44,12 +51,20 @@ export default function ConsultationsPage() {
   }
 
   if (loading) return <div>Chargement...</div>
-  if (error) return <div className="text-destructive">{error}</div>
+  // if (error) return <div className="text-destructive">{error}</div>
 
   return (
     <ProtectedRoute requiredRoles={["doctor"]}>
       <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Consultations</h1>
+        <div className="flex justify-between items-center">
+          <h1 className="text-3xl font-bold">Consultations</h1>
+          <Button onClick={() => setShowNewDialog(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nouvelle Consultation
+            <Kbd className="ml-2">C</Kbd>
+          </Button>
+        </div>
+
         <Card>
           <CardHeader>
             <CardTitle>Consultations Récentes</CardTitle>
@@ -97,6 +112,15 @@ export default function ConsultationsPage() {
             </div>
           </CardContent>
         </Card>
+
+        {user && (
+          <ConsultationDialog
+            open={showNewDialog}
+            onOpenChange={setShowNewDialog}
+            doctorId={user.id}
+            onSuccess={fetchConsultations}
+          />
+        )}
       </div>
     </ProtectedRoute>
   )

@@ -99,8 +99,22 @@ export interface Consultation {
 }
 
 export interface Medication {
-  name?: string
+  id?: number
+  name: string
+  strength?: string
+  form?: string
+  default_frequency?: string
+  default_duration?: string
+  instructions?: string
+  description?: string
+}
+
+export interface PrescriptionItem {
+  id?: number
+  medication?: number
   medication_name?: string
+  medication_strength?: string
+  name: string
   dosage: string
   duration: string
   instructions: string
@@ -112,7 +126,7 @@ export interface Prescription {
   patient: string
   patient_name?: string
   doctor: string
-  items: Medication[]
+  items: PrescriptionItem[]
   notes: string
   created_at: string
 }

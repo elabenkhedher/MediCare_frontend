@@ -14,6 +14,7 @@ const MENU_ITEMS = [
   { label: "Utilisateurs", href: "/dashboard/admin/users", icon: Users, roles: ["admin"] },
   { label: "Consultations", href: "/dashboard/consultations", icon: Stethoscope, roles: ["doctor"] },
   { label: "Ordonnances", href: "/dashboard/prescriptions", icon: Pill, roles: ["doctor", "patient"] },
+  { label: "Mes Médicaments", href: "/dashboard/doctor/medications", icon: Pill, roles: ["doctor"] },
 ]
 
 export function Sidebar() {

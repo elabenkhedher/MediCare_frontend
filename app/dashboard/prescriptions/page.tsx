@@ -6,33 +6,49 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { prescriptionService } from "@/services/prescription.service"
 import type { Prescription } from "@/types"
 
+import { PrescriptionDialog } from "@/components/prescriptions/PrescriptionDialog"
+import { Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { useCurrentUser } from "@/hooks/useCurrentUser"
+import { Kbd } from "@/components/ui/kbd"
+
 export default function PrescriptionsPage() {
+  const { user } = useCurrentUser()
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showNewDialog, setShowNewDialog] = useState(false)
 
   useEffect(() => {
-    const fetchPrescriptions = async () => {
-      try {
-        setLoading(true)
-        const data = await prescriptionService.getPrescriptions()
-        setPrescriptions(data)
-      } catch {
-        setError("Failed to load prescriptions")
-      } finally {
-        setLoading(false)
-      }
-    }
-
     fetchPrescriptions()
   }, [])
 
+  const fetchPrescriptions = async () => {
+    try {
+      setLoading(true)
+      const data = await prescriptionService.getPrescriptions()
+      setPrescriptions(data)
+    } catch {
+      setError("Failed to load prescriptions")
+    } finally {
+      setLoading(false)
+    }
+  }
+
   if (loading) return <div>Chargement...</div>
-  if (error) return <div className="text-destructive">{error}</div>
+  // if (error) return <div className="text-destructive">{error}</div> // Allow displaying page even if error to show header
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold">Ordonnances</h1>
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Ordonnances</h1>
+        <Button onClick={() => setShowNewDialog(true)}>
+          <Plus className="mr-2 h-4 w-4" />
+          Nouvelle Ordonnance
+          <Kbd className="ml-2">O</Kbd>
+        </Button>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Toutes les ordonnances</CardTitle>
@@ -72,6 +88,15 @@ export default function PrescriptionsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {user && (
+        <PrescriptionDialog
+          open={showNewDialog}
+          onOpenChange={setShowNewDialog}
+          doctorId={user.id}
+          onSuccess={fetchPrescriptions}
+        />
+      )}
     </div>
   )
 }
