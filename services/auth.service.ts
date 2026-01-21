@@ -25,4 +25,12 @@ export const authService = {
     const response = await api.patch<User>("/api/auth/me/", data)
     return response.data
   },
+
+  async getUsers(role?: string): Promise<User[]> {
+    const params = role ? { role } : {};
+    const response = await api.get<User[]>("/api/auth/users/", { params });
+    // Handle potential pagination if the API returns { count, results }
+    const data = response.data as any;
+    return Array.isArray(data) ? data : data.results || [];
+  },
 }

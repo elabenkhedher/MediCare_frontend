@@ -3,7 +3,11 @@ import { Medication } from '@/types'
 
 export const medicationService = {
     getAll: async () => {
-        const response = await api.get<Medication[]>('/api/medications/')
+        const response = await api.get('/api/medications/')
+        // Handle paginated response
+        if (response.data && typeof response.data === 'object' && 'results' in response.data) {
+            return response.data.results
+        }
         return response.data
     },
 

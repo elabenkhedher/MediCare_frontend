@@ -208,7 +208,11 @@ export default function AdminDashboardPage() {
               <Button variant="outline" className="w-full justify-start">
                 Gérer les rôles
               </Button>
-              <Button variant="outline" className="w-full justify-start">
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={() => window.location.href = '/dashboard/admin/settings'}
+              >
                 Paramètres système
               </Button>
               <Button variant="outline" className="w-full justify-start">

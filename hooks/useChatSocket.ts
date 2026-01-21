@@ -49,12 +49,12 @@ export function useChatSocket() {
             }
 
             ws.onerror = (error) => {
-                console.error('WebSocket error:', error)
+                console.error('WebSocket error:', error, 'ReadyState:', ws.readyState, 'URL:', wsUrl)
                 // Try to reconnect if it's an abnormal closure
             }
 
-            ws.onclose = () => {
-                console.log('WebSocket disconnected, attempting to reconnect...')
+            ws.onclose = (event) => {
+                console.log('WebSocket disconnected, code:', event.code, 'reason:', event.reason, 'attempting to reconnect...')
                 // Attempt to reconnect after 3 seconds
                 reconnectTimeoutRef.current = setTimeout(() => {
                     connectWebSocket()
