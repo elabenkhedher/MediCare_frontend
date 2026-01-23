@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Edit, Save, X, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink } from "lucide-react"
+import { Edit, Save, X, Check, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
@@ -38,7 +38,8 @@ export default function PatientDetailPage() {
 
   // Edit states with initial empty values to prevent uncontrolled-to-controlled warnings
   const [editPatient, setEditPatient] = useState<Partial<Patient>>({
-    first_name: "", last_name: "", phone: "", address: "", city: "", blood_type: ""
+    first_name: "", last_name: "", date_of_birth: "", phone: "", address: "", city: "", blood_type: "", language: "FR", origin: "", insurance_provider: "", insurance_number: "", copay_percentage: 0, consent_given: false, consent_type: "GENERAL",
+    guardian: { first_name: "", last_name: "", relationship: "", phone: "" }
   })
   const [editDossier, setEditDossier] = useState<Partial<MedicalDossier>>({
     antecedents_personnels: "", antecedents_familiaux: "", allergies: "", maladies_chroniques: "",
@@ -58,6 +59,21 @@ export default function PatientDetailPage() {
     file: null as File | null
   })
   const [docToDelete, setDocToDelete] = useState<number | null>(null)
+
+  const calculateAge = (dobString: string | undefined | null) => {
+    if (!dobString) return null;
+    const today = new Date();
+    const birthDate = new Date(dobString);
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  const patientAge = isEditing ? calculateAge(editPatient.date_of_birth) : (patient ? calculateAge(patient.date_of_birth) : null);
+  const isMinor = patientAge !== null && patientAge < 18;
   const { toast } = useToast()
 
   const fetchData = async () => {
@@ -69,7 +85,10 @@ export default function PatientDetailPage() {
       ])
       setPatient(patientData)
       setDossier(dossierData)
-      setEditPatient(patientData)
+      setEditPatient({
+        ...patientData,
+        guardian: patientData.guardian_details || { first_name: "", last_name: "", relationship: "", phone: "" }
+      })
       setEditDossier(dossierData)
     } catch (err) {
       console.error(err)
@@ -159,8 +178,15 @@ export default function PatientDetailPage() {
 
       const finalDossier = { ...editDossier, imc: imcVal };
 
+      // Clean editPatient payload
+      const {
+        id: _id, user_id: _uid, email: _email, gender: _gender, name: _name,
+        lastVisit: _lv, guardian_details: _gd, created_at: _ca, updated_at: _ua,
+        patient_status: _ps, ...cleanPatient
+      } = editPatient as any;
+
       await Promise.all([
-        patientService.updatePatient(id as string, editPatient),
+        patientService.updatePatient(id as string, cleanPatient),
         patientService.updateMedicalDossier(id as string, finalDossier)
       ])
       setIsEditing(false)
@@ -250,13 +276,67 @@ export default function PatientDetailPage() {
                       {isEditing ? <Input value={editPatient.last_name || ""} onChange={e => setEditPatient({ ...editPatient, last_name: e.target.value })} /> : <p className="font-medium p-2">{patient.last_name}</p>}
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Email</Label>
-                    <p className="p-2 text-muted-foreground">{patient.email} (Non modifiable)</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Sexe</Label>
+                      {isEditing ? (
+                        <Select value={editPatient.sex || "A"} onValueChange={v => setEditPatient({ ...editPatient, sex: v as any })}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sexe" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="M">Homme</SelectItem>
+                            <SelectItem value="F">Femme</SelectItem>
+                            <SelectItem value="A">Autre</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <p className="font-medium p-2">{patient.sex === 'M' ? 'Homme' : patient.sex === 'F' ? 'Femme' : 'Autre'}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Date de naissance</Label>
+                      {isEditing ? <Input type="date" value={editPatient.date_of_birth || ""} onChange={e => setEditPatient({ ...editPatient, date_of_birth: e.target.value })} /> : <p className="font-medium p-2">{patient.date_of_birth || "Non spécifiée"}</p>}
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Téléphone</Label>
-                    {isEditing ? <Input value={editPatient.phone || ""} onChange={e => setEditPatient({ ...editPatient, phone: e.target.value })} /> : <p className="font-medium p-2">{patient.phone}</p>}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Email</Label>
+                      <p className="p-2 text-muted-foreground">{patient.email} (Non modifiable)</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Téléphone</Label>
+                      {isEditing ? <Input value={editPatient.phone || ""} onChange={e => setEditPatient({ ...editPatient, phone: e.target.value })} /> : <p className="font-medium p-2">{patient.phone}</p>}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Langue</Label>
+                      {isEditing ? (
+                        <Select value={editPatient.language || "FR"} onValueChange={v => setEditPatient({ ...editPatient, language: v })}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choisir une langue" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="FR">Français</SelectItem>
+                            <SelectItem value="AR">Arabe</SelectItem>
+                            <SelectItem value="EN">Anglais</SelectItem>
+                            <SelectItem value="ES">Espagnol</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <p className="font-medium p-2">
+                          {patient.language === 'FR' ? 'Français' :
+                            patient.language === 'AR' ? 'Arabe' :
+                              patient.language === 'EN' ? 'Anglais' :
+                                patient.language === 'ES' ? 'Espagnol' : patient.language}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Origine</Label>
+                      {isEditing ? <Input value={editPatient.origin || ""} onChange={e => setEditPatient({ ...editPatient, origin: e.target.value })} /> : <p className="font-medium p-2">{patient.origin || "N/A"}</p>}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -278,6 +358,151 @@ export default function PatientDetailPage() {
                       {isEditing ? <Input value={editPatient.blood_type || ""} onChange={e => setEditPatient({ ...editPatient, blood_type: e.target.value })} /> : <p className="font-medium p-2">{patient.blood_type || "Inconnu"}</p>}
                     </div>
                   </div>
+
+                  <div className="border-t pt-4 mt-2">
+                    <h3 className="text-sm font-semibold mb-3">Informations de Couverture</h3>
+                    <div className="grid grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <Label>Mutuelle</Label>
+                        {isEditing ? <Input value={editPatient.insurance_provider || ""} onChange={e => setEditPatient({ ...editPatient, insurance_provider: e.target.value })} /> : <p className="font-medium p-2">{patient.insurance_provider || "N/A"}</p>}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>N° Mutuelle</Label>
+                        {isEditing ? <Input value={editPatient.insurance_number || ""} onChange={e => setEditPatient({ ...editPatient, insurance_number: e.target.value })} /> : <p className="font-medium p-2">{patient.insurance_number || "N/A"}</p>}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>% Copaiement</Label>
+                        {isEditing ? <Input type="number" value={editPatient.copay_percentage || 0} onChange={e => setEditPatient({ ...editPatient, copay_percentage: parseFloat(e.target.value) || 0 })} /> : <p className="font-medium p-2">{patient.copay_percentage || 0}%</p>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4 mt-2">
+                    <h3 className="text-sm font-semibold mb-3">Consentement & Conformité</h3>
+                    <div className="flex items-center space-x-2 p-2 border rounded-md">
+                      {isEditing ? (
+                        <>
+                          <input type="checkbox" id="edit-consent" checked={editPatient.consent_given} onChange={e => setEditPatient({ ...editPatient, consent_given: e.target.checked })} className="h-4 w-4" />
+                          <Label htmlFor="edit-consent" className="cursor-pointer text-xs">Consentement obtenu</Label>
+                          {editPatient.consent_given && (
+                            <Select value={editPatient.consent_type || "GENERAL"} onValueChange={v => setEditPatient({ ...editPatient, consent_type: v as any })}>
+                              <SelectTrigger className="w-[120px] h-7 ml-auto text-xs">
+                                <SelectValue placeholder="Type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="GENERAL">Général</SelectItem>
+                                <SelectItem value="DATA_SHARING">Partage</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex flex-col gap-1 w-full">
+                          <div className="flex items-center gap-2">
+                            {patient.consent_given ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                            <span className="text-sm font-medium">{patient.consent_given ? "Consentement obtenu" : "Consentement manquant"}</span>
+                          </div>
+                          {patient.consent_given && patient.consent_date && (
+                            <p className="text-[10px] text-muted-foreground">Donné le: {new Date(patient.consent_date).toLocaleString()}</p>
+                          )}
+                          {patient.consent_given && (
+                            <p className="text-[10px] text-muted-foreground">Type: {patient.consent_type === "GENERAL" ? "Général" : "Partage de données"}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {isMinor && isEditing && (
+                    <div className="border-t pt-4 mt-2 space-y-4">
+                      <div className="flex items-center gap-2 mb-2 text-orange-700">
+                        <User className="h-4 w-4" />
+                        <h3 className="text-sm font-semibold">Modifier les Informations du Tuteur</h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Prénom du tuteur</Label>
+                          <Input
+                            value={(editPatient.guardian as any)?.first_name || ""}
+                            onChange={e => setEditPatient({
+                              ...editPatient,
+                              guardian: { ...(editPatient.guardian as any || {}), first_name: e.target.value }
+                            })}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Nom du tuteur</Label>
+                          <Input
+                            value={(editPatient.guardian as any)?.last_name || ""}
+                            onChange={e => setEditPatient({
+                              ...editPatient,
+                              guardian: { ...(editPatient.guardian as any || {}), last_name: e.target.value }
+                            })}
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Relation</Label>
+                          <Input
+                            value={(editPatient.guardian as any)?.relationship || ""}
+                            onChange={e => setEditPatient({
+                              ...editPatient,
+                              guardian: { ...(editPatient.guardian as any || {}), relationship: e.target.value }
+                            })}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Téléphone du tuteur</Label>
+                          <Input
+                            value={(editPatient.guardian as any)?.phone || ""}
+                            onChange={e => setEditPatient({
+                              ...editPatient,
+                              guardian: { ...(editPatient.guardian as any || {}), phone: e.target.value }
+                            })}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {isMinor && !isEditing && patient.guardian_details && (
+                    <div className="border-t pt-4 mt-2">
+                      <div className="flex items-center gap-2 mb-3 text-orange-700">
+                        <User className="h-4 w-4" />
+                        <h3 className="text-sm font-semibold">Informations du Tuteur (Mineur)</h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 bg-orange-50/50 p-3 border border-orange-100 rounded-md">
+                        <div>
+                          <Label className="text-[10px] uppercase text-muted-foreground">Nom complet</Label>
+                          <p className="font-medium">{patient.guardian_details.first_name} {patient.guardian_details.last_name}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] uppercase text-muted-foreground">Relation</Label>
+                          <p className="font-medium text-orange-800">{patient.guardian_details.relationship}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] uppercase text-muted-foreground">Téléphone</Label>
+                          <p className="font-medium">{patient.guardian_details.phone}</p>
+                        </div>
+                        {patient.guardian_details.email && (
+                          <div>
+                            <Label className="text-[10px] uppercase text-muted-foreground">Email</Label>
+                            <p className="font-medium">{patient.guardian_details.email}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {isMinor && !patient.guardian_details && (
+                    <div className="border-t pt-4 mt-2">
+                      <div className="bg-red-50 border border-red-200 p-3 rounded-md flex items-center gap-2 text-red-700 text-sm">
+                        <X className="h-4 w-4" />
+                        <span>Attention: Ce patient est mineur mais aucun tuteur n'est enregistré. Cliquez sur "Modifier la fiche" pour en ajouter un.</span>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -541,6 +766,6 @@ export default function PatientDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </ProtectedRoute>
+    </ProtectedRoute >
   )
 }

@@ -10,6 +10,19 @@ export interface User {
   specialty_name?: string
 }
 
+export interface Guardian {
+  id: number
+  user?: number
+  first_name: string
+  last_name: string
+  relationship: string
+  phone: string
+  email?: string
+  address?: string
+  created_at?: string
+  updated_at?: string
+}
+
 export interface Patient {
   id: string
   user_id: string
@@ -19,9 +32,20 @@ export interface Patient {
   phone: string
   date_of_birth: string
   gender: string
+  sex: "M" | "F" | "A"
   blood_type?: string
   address: string
   city: string
+  language: string
+  origin: string
+  insurance_provider: string
+  insurance_number: string
+  copay_percentage: number
+  consent_given: boolean
+  consent_date: string | null
+  consent_type: 'GENERAL' | 'DATA_SHARING'
+  guardian?: number | Partial<Guardian> | null
+  guardian_details?: Guardian | null
   postal_code: string
   country: string
   created_at: string
