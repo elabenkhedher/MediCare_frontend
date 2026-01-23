@@ -10,6 +10,17 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute"
 import { Button } from "@/components/ui/button"
 import { Archive, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { useToast } from "@/components/ui/use-toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 import { ConsultationDialog } from "@/components/consultations/ConsultationDialog"
 import { Plus } from "lucide-react"
@@ -22,6 +33,8 @@ export default function ConsultationsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showNewDialog, setShowNewDialog] = useState(false)
+  const [consultationToArchive, setConsultationToArchive] = useState<string | null>(null)
+  const { toast } = useToast()
 
   useEffect(() => {
     fetchConsultations()
@@ -40,13 +53,27 @@ export default function ConsultationsPage() {
   }
 
   const handleArchive = async (id: string) => {
-    if (!confirm("Voulez-vous vraiment archiver cette consultation ?")) return
+    setConsultationToArchive(id)
+  }
+
+  const confirmArchive = async () => {
+    if (!consultationToArchive) return
     try {
-      await consultationService.deleteConsultation(id)
-      setConsultations(consultations.filter(c => c.id !== id))
+      await consultationService.deleteConsultation(consultationToArchive)
+      setConsultations(consultations.filter(c => c.id !== consultationToArchive))
+      toast({
+        title: "Succès",
+        description: "Consultation archivée avec succès",
+      })
     } catch (err) {
       console.error(err)
-      alert("Erreur lors de l'archivage")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de l'archivage",
+      })
+    } finally {
+      setConsultationToArchive(null)
     }
   }
 
@@ -121,6 +148,23 @@ export default function ConsultationsPage() {
             onSuccess={fetchConsultations}
           />
         )}
+
+        <AlertDialog open={!!consultationToArchive} onOpenChange={(open) => !open && setConsultationToArchive(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Voulez-vous vraiment archiver cette consultation ?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annuler</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmArchive} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                Archiver
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </ProtectedRoute>
   )

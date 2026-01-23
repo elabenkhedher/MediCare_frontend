@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { UserPlus } from "lucide-react"
 import api from "@/lib/api"
+import { useToast } from "@/components/ui/use-toast"
 
 export default function PatientsPage() {
   const { user } = useCurrentUser()
@@ -16,6 +17,7 @@ export default function PatientsPage() {
   const [newPatient, setNewPatient] = useState({
     first_name: "", last_name: "", email: "", phone: "", password: "", password2: ""
   })
+  const { toast } = useToast()
 
   // Vérifier si l'utilisateur peut ajouter des patients (secrétaire ou admin uniquement)
   const canAddPatient = user?.role === 'secretary' || user?.role === 'admin'
@@ -23,19 +25,35 @@ export default function PatientsPage() {
   const handleCreatePatient = async () => {
     // Validation côté client
     if (!newPatient.first_name || !newPatient.last_name) {
-      alert("Veuillez renseigner le prénom et le nom du patient")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez renseigner le prénom et le nom du patient",
+      })
       return
     }
     if (!newPatient.email) {
-      alert("Veuillez renseigner l'email du patient")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez renseigner l'email du patient",
+      })
       return
     }
     if (!newPatient.password) {
-      alert("Veuillez renseigner un mot de passe")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez renseigner un mot de passe",
+      })
       return
     }
     if (newPatient.password !== newPatient.password2) {
-      alert("Les mots de passe ne correspondent pas")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Les mots de passe ne correspondent pas",
+      })
       return
     }
 
@@ -47,7 +65,11 @@ export default function PatientsPage() {
       })
       setIsAddPatientOpen(false)
       setNewPatient({ first_name: "", last_name: "", email: "", phone: "", password: "", password2: "" })
-      alert("Patient créé avec succès !")
+      setNewPatient({ first_name: "", last_name: "", email: "", phone: "", password: "", password2: "" })
+      toast({
+        title: "Succès",
+        description: "Patient créé avec succès !",
+      })
       // Recharger la page pour rafraîchir la liste
       window.location.reload()
     } catch (e: any) {
@@ -71,7 +93,11 @@ export default function PatientsPage() {
         }
       }
 
-      alert(errorMsg)
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: errorMsg,
+      })
     }
   }
 

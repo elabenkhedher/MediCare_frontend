@@ -15,6 +15,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Edit, Save, X, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/components/ui/use-toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function PatientDetailPage() {
   const { id } = useParams()
@@ -46,6 +57,8 @@ export default function PatientDetailPage() {
     description: "",
     file: null as File | null
   })
+  const [docToDelete, setDocToDelete] = useState<number | null>(null)
+  const { toast } = useToast()
 
   const fetchData = async () => {
     try {
@@ -68,7 +81,11 @@ export default function PatientDetailPage() {
 
   const handleUploadDoc = async () => {
     if (!newDoc.file || !newDoc.title) {
-      alert("Veuillez remplir le titre et sélectionner un fichier")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez remplir le titre et sélectionner un fichier",
+      })
       return
     }
 
@@ -84,30 +101,47 @@ export default function PatientDetailPage() {
       setDocModalOpen(false)
       setNewDoc({ title: "", type: "PRESCRIPTION", description: "", file: null })
       await fetchData()
-      alert("Document ajouté avec succès!")
+      toast({
+        title: "Succès",
+        description: "Document ajouté avec succès!",
+      })
     } catch (err) {
       console.error(err)
-      alert("Erreur lors de l'ajout du document")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de l'ajout du document",
+      })
     } finally {
       setLoading(false)
     }
   }
 
   const handleDeleteDoc = async (docId: number) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer ce document ? Cette action est irréversible.")) {
-      return
-    }
+    setDocToDelete(docId)
+  }
+
+  const confirmDeleteDoc = async () => {
+    if (!docToDelete) return
 
     try {
       setLoading(true)
-      await patientService.deleteDocument(docId)
+      await patientService.deleteDocument(docToDelete)
       await fetchData()
-      alert("Document supprimé avec succès!")
+      toast({
+        title: "Succès",
+        description: "Document supprimé avec succès!",
+      })
     } catch (err) {
       console.error(err)
-      alert("Erreur lors de la suppression du document")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de la suppression du document",
+      })
     } finally {
       setLoading(false)
+      setDocToDelete(null)
     }
   }
 
@@ -131,10 +165,17 @@ export default function PatientDetailPage() {
       ])
       setIsEditing(false)
       await fetchData()
-      alert("Modifications enregistrées avec succès!")
+      toast({
+        title: "Succès",
+        description: "Modifications enregistrées avec succès!",
+      })
     } catch (err) {
       console.error(err)
-      alert("Erreur lors de la sauvegarde")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de la sauvegarde",
+      })
     } finally {
       setLoading(false)
     }
@@ -484,6 +525,22 @@ export default function PatientDetailPage() {
           </TabsContent>
         </Tabs>
       </div>
+      <AlertDialog open={!!docToDelete} onOpenChange={(open) => !open && setDocToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible. Cela supprimera définitivement le document.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteDoc} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </ProtectedRoute>
   )
 }

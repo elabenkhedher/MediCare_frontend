@@ -14,6 +14,7 @@ import { Eye, Plus } from "lucide-react"
 import { appointmentService } from "@/services/appointment.service"
 import api from "@/lib/api"
 import type { Appointment } from "@/types"
+import { useToast } from "@/components/ui/use-toast"
 
 export default function AppointmentsPage() {
   const router = useRouter()
@@ -32,6 +33,7 @@ export default function AppointmentsPage() {
   const [newAppointment, setNewAppointment] = useState({
     patient: "", doctor: "", date: "", start_time: "", end_time: ""
   })
+  const { toast } = useToast()
 
   const fetchAppointments = async () => {
     try {
@@ -48,7 +50,8 @@ export default function AppointmentsPage() {
   const fetchUsers = async () => {
     try {
       const usersRes = await api.get('/api/auth/users/')
-      const allUsers = usersRes.data
+      const data = usersRes.data
+      const allUsers = Array.isArray(data) ? data : (data.results || [])
       setDoctors(allUsers.filter((u: any) => u.role === 'doctor'))
       setPatients(allUsers.filter((u: any) => u.role === 'patient'))
     } catch (error) {
@@ -64,19 +67,35 @@ export default function AppointmentsPage() {
   const handleCreateAppointment = async () => {
     // Validation côté client
     if (!newAppointment.patient) {
-      alert("Veuillez sélectionner un patient")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez sélectionner un patient",
+      })
       return
     }
     if (!newAppointment.doctor) {
-      alert("Veuillez sélectionner un médecin")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez sélectionner un médecin",
+      })
       return
     }
     if (!newAppointment.date) {
-      alert("Veuillez sélectionner une date")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez sélectionner une date",
+      })
       return
     }
     if (!newAppointment.start_time) {
-      alert("Veuillez sélectionner une heure de début")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez sélectionner une heure de début",
+      })
       return
     }
 
@@ -97,7 +116,10 @@ export default function AppointmentsPage() {
       setIsAddAppointmentOpen(false)
       setNewAppointment({ patient: "", doctor: "", date: "", start_time: "", end_time: "" })
       fetchAppointments()
-      alert("Rendez-vous programmé avec succès !")
+      toast({
+        title: "Succès",
+        description: "Rendez-vous programmé avec succès !",
+      })
     } catch (e: any) {
       console.error(e)
       let errorMsg = "Erreur lors de la création du rendez-vous"
@@ -117,7 +139,11 @@ export default function AppointmentsPage() {
         }
       }
 
-      alert(errorMsg)
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: errorMsg,
+      })
     }
   }
 

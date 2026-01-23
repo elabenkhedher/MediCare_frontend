@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Users, UserPlus, Settings } from "lucide-react"
 import api from "@/lib/api"
+import { useToast } from "@/components/ui/use-toast"
 
 export default function AdminDashboardPage() {
   const { user } = useCurrentUser()
@@ -41,7 +42,11 @@ export default function AdminDashboardPage() {
     last_name: "",
     role: "",
     phone: "",
+    specialty: "",
   })
+  const [specialties, setSpecialties] = useState<{ id: number, name: string }[]>([])
+  const [newSpecialty, setNewSpecialty] = useState("")
+  const { toast } = useToast()
 
   const fetchStats = async () => {
     try {
@@ -65,8 +70,19 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const fetchSpecialties = async () => {
+    try {
+      const response = await api.get('/api/auth/specialties/')
+      const data = response.data
+      setSpecialties(Array.isArray(data) ? data : data.results || [])
+    } catch (error) {
+      console.error('Failed to fetch specialties:', error)
+    }
+  }
+
   useEffect(() => {
     fetchStats()
+    fetchSpecialties()
   }, [])
 
   const handleCreateUser = async () => {
@@ -87,13 +103,63 @@ export default function AdminDashboardPage() {
         last_name: "",
         role: "",
         phone: "",
+        specialty: "",
       })
       // Refetch stats
+      // Refetch stats
       fetchStats()
-      alert("Utilisateur créé avec succès !")
-    } catch (error) {
+      toast({
+        title: "Succès",
+        description: "Utilisateur créé avec succès !",
+      })
+    } catch (error: any) {
       console.error('Failed to create user:', error)
-      alert("Erreur lors de la création de l'utilisateur")
+      let errorMsg = "Erreur lors de la création de l'utilisateur"
+
+      if (error.response?.data) {
+        const data = error.response.data
+        if (data.error) {
+          errorMsg = data.error
+        } else if (data.username) {
+          errorMsg = "Ce nom d'utilisateur (email) est déjà pris"
+        } else if (data.email) {
+          errorMsg = "Cet email est déjà utilisé"
+        } else if (data.password) {
+          errorMsg = Array.isArray(data.password) ? data.password[0] : data.password
+        } else {
+          // Fallback for other validation errors
+          const entries = Object.entries(data);
+          if (entries.length > 0) {
+            const [key, value] = entries[0];
+            errorMsg = `${key}: ${Array.isArray(value) ? value[0] : value}`;
+          }
+        }
+      }
+
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: errorMsg,
+      })
+    }
+  }
+
+  const handleCreateSpecialty = async () => {
+    if (!newSpecialty) return
+    try {
+      await api.post('/api/auth/specialties/', { name: newSpecialty })
+      setNewSpecialty("")
+      fetchSpecialties()
+      toast({
+        title: "Succès",
+        description: "Spécialité créée avec succès !",
+      })
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Échec de la création de la spécialité",
+      })
     }
   }
 
@@ -190,6 +256,21 @@ export default function AdminDashboardPage() {
                 </SelectContent>
               </Select>
             </div>
+            {newUser.role === 'doctor' && (
+              <div>
+                <Label htmlFor="specialty">Spécialité</Label>
+                <Select value={newUser.specialty} onValueChange={(value) => setNewUser({ ...newUser, specialty: value })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner une spécialité" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {specialties.map((s) => (
+                      <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Button onClick={handleCreateUser} className="w-full">
               Créer l'utilisateur
             </Button>
@@ -221,6 +302,42 @@ export default function AdminDashboardPage() {
               <Button variant="outline" className="w-full justify-start">
                 Sauvegarde & Restauration
               </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Gérer les Spécialités
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-2">
+              <Input
+                placeholder="Nouvelle spécialité..."
+                value={newSpecialty}
+                onChange={(e) => setNewSpecialty(e.target.value)}
+              />
+              <Button onClick={handleCreateSpecialty}>Ajouter</Button>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {specialties.map((s) => (
+                <div key={s.id} className="bg-secondary text-secondary-foreground px-3 py-1 rounded-full text-sm flex items-center gap-2 border">
+                  {s.name}
+                  <button
+                    onClick={async () => {
+                      if (confirm(`Supprimer ${s.name} ?`)) {
+                        await api.delete(`/api/auth/specialties/${s.id}/`)
+                        fetchSpecialties()
+                      }
+                    }}
+                    className="hover:text-destructive"
+                  >×</button>
+                </div>
+              ))}
+              {specialties.length === 0 && <p className="text-xs text-muted-foreground italic">Aucune spécialité définie</p>}
             </div>
           </CardContent>
         </Card>

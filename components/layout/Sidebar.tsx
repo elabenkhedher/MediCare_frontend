@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
+import { useModuleStatus } from "@/hooks/useModuleStatus"
 import { Users, Calendar, Stethoscope, Pill, LayoutDashboard, Wallet, Icon, Settings, Box } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -12,25 +13,30 @@ const MENU_ITEMS = [
   { label: "Patients", href: "/dashboard/patients", icon: Users, roles: ["doctor", "secretary"] },
   { label: "Rendez-vous", href: "/dashboard/appointments", icon: Calendar, roles: ["doctor", "secretary", "patient"] },
   { label: "Utilisateurs", href: "/dashboard/admin/users", icon: Users, roles: ["admin"] },
-  { label: "Finances", href: "/dashboard/finances", icon: Wallet, roles: ["admin", "secretary"] },
+  { label: "Finances", href: "/dashboard/finances", icon: Wallet, roles: ["admin", "secretary"], module: "ENABLE_TREASURY" },
   { label: "Consultations", href: "/dashboard/consultations", icon: Stethoscope, roles: ["doctor"] },
   { label: "Ordonnances", href: "/dashboard/prescriptions", icon: Pill, roles: ["doctor", "patient"] },
-  { label: "Mes Médicaments", href: "/dashboard/doctor/medications", icon: Box , roles: ["doctor"] },
   { label: "Disponibilités", href: "/dashboard/doctor/availability", icon: Calendar, roles: ["doctor"] },
   { label: "Journal d'Audit", href: "/dashboard/admin/audit", icon: Calendar, roles: ["admin"] },
-  {label: "systéme" , href: "/dashboard/admin/settings", icon: Settings , roles:["admin"]},
-
-
-
+  { label: "Système", href: "/dashboard/admin/settings", icon: Settings, roles: ["admin"] },
 ]
 
 export function Sidebar() {
   const pathname = usePathname()
   const { user, hasRole } = useCurrentUser()
+  const { isEnabled } = useModuleStatus()
 
   if (!user) return null
 
-  const visibleItems = MENU_ITEMS.filter((item) => !item.roles || hasRole(item.roles))
+  const visibleItems = MENU_ITEMS.filter((item: any) => {
+    // Check roles
+    if (item.roles && !hasRole(item.roles)) return false
+
+    // Check module activation
+    if (item.module && !isEnabled(item.module)) return false
+
+    return true
+  })
 
   return (
     <aside className="w-64 border-r bg-sidebar">

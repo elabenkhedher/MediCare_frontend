@@ -21,6 +21,17 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UserPlus, Plus } from "lucide-react"
+import { useToast } from "@/components/ui/use-toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 /**
  * ============================================================================
@@ -91,6 +102,8 @@ export default function SecretaryDashboardPage() {
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null)
   const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA')) // YYYY-MM-DD local
+  const [apptToDelete, setApptToDelete] = useState<string | null>(null)
+  const { toast } = useToast()
 
   // ============================================================================
   // GESTION DES RACCOURCIS CLAVIER
@@ -172,18 +185,36 @@ export default function SecretaryDashboardPage() {
       fetchData()
     } catch (e) {
       console.error(e)
-      alert("Erreur lors de la mise à jour du statut")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de la mise à jour du statut",
+      })
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer ce rendez-vous ?")) return
+    setApptToDelete(id)
+  }
+
+  const confirmDelete = async () => {
+    if (!apptToDelete) return
     try {
-      await api.delete(`/api/appointments/${id}/`)
+      await api.delete(`/api/appointments/${apptToDelete}/`)
       fetchData()
+      toast({
+        title: "Succès",
+        description: "Rendez-vous supprimé avec succès",
+      })
     } catch (e) {
       console.error(e)
-      alert("Erreur lors de la suppression")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de la suppression",
+      })
+    } finally {
+      setApptToDelete(null)
     }
   }
 
@@ -204,10 +235,19 @@ export default function SecretaryDashboardPage() {
       })
       setIsRescheduleOpen(false)
       fetchData()
-      alert("Rendez-vous déplacé avec succès !")
+      setIsRescheduleOpen(false)
+      fetchData()
+      toast({
+        title: "Succès",
+        description: "Rendez-vous déplacé avec succès !",
+      })
     } catch (e) {
       console.error(e)
-      alert("Erreur lors de la modification de l'horaire")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur lors de la modification de l'horaire",
+      })
     }
   }
 
@@ -262,19 +302,35 @@ export default function SecretaryDashboardPage() {
   const handleCreatePatient = async () => {
     // Validation côté client
     if (!newPatient.first_name || !newPatient.last_name) {
-      alert("Veuillez renseigner le prénom et le nom du patient")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez renseigner le prénom et le nom du patient",
+      })
       return
     }
     if (!newPatient.email) {
-      alert("Veuillez renseigner l'email du patient")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez renseigner l'email du patient",
+      })
       return
     }
     if (!newPatient.password) {
-      alert("Veuillez renseigner un mot de passe")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Veuillez renseigner un mot de passe",
+      })
       return
     }
     if (newPatient.password !== newPatient.password2) {
-      alert("Les mots de passe ne correspondent pas")
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Les mots de passe ne correspondent pas",
+      })
       return
     }
 
@@ -288,7 +344,10 @@ export default function SecretaryDashboardPage() {
       // Réinitialiser le formulaire
       setNewPatient({ first_name: "", last_name: "", email: "", phone: "", password: "", password2: "" })
       fetchData() // Refresh
-      alert("Patient créé avec succès !")
+      toast({
+        title: "Succès",
+        description: "Patient créé avec succès !",
+      })
     } catch (e: any) {
       console.error(e)
       let errorMsg = "Erreur lors de la création du patient"
@@ -316,7 +375,11 @@ export default function SecretaryDashboardPage() {
         }
       }
 
-      alert(errorMsg)
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: errorMsg,
+      })
     }
   }
 
@@ -339,7 +402,10 @@ export default function SecretaryDashboardPage() {
       // Réinitialiser le formulaire
       setNewAppointment({ patient: "", doctor: "", date: "", start_time: "", end_time: "" })
       fetchData()
-      alert("Rendez-vous programmé avec succès !")
+      toast({
+        title: "Succès",
+        description: "Rendez-vous programmé avec succès !",
+      })
     } catch (e: any) {
       console.error(e)
       let errorMsg = "Erreur lors de la création du rendez-vous"
@@ -355,7 +421,11 @@ export default function SecretaryDashboardPage() {
         }
       }
 
-      alert(errorMsg)
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: errorMsg,
+      })
     }
   }
 
@@ -561,6 +631,23 @@ export default function SecretaryDashboardPage() {
           <DialogFooter><Button onClick={handleReschedule}>Mettre à jour</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!apptToDelete} onOpenChange={(open) => !open && setApptToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible. Cela supprimera définitivement le rendez-vous.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

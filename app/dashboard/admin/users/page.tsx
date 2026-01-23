@@ -9,11 +9,24 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Trash2, Users, Eye } from "lucide-react"
 import api from "@/lib/api"
 import { User } from "@/types"
+import { useToast } from "@/components/ui/use-toast"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function AdminUsersPage() {
     const router = useRouter()
     const { user } = useCurrentUser()
     const [users, setUsers] = useState<User[]>([])
+    const [userToDelete, setUserToDelete] = useState<string | null>(null)
+    const { toast } = useToast()
 
     const fetchUsers = async () => {
         try {
@@ -30,14 +43,28 @@ export default function AdminUsersPage() {
         fetchUsers()
     }, [])
 
-    const handleDeleteUser = async (userId: string) => {
-        if (confirm('Are you sure you want to delete this user?')) {
-            try {
-                await api.delete(`/api/auth/users/${userId}/`)
-                fetchUsers()
-            } catch (error) {
-                console.error('Failed to delete user:', error)
-            }
+    const handleDeleteUser = (userId: string) => {
+        setUserToDelete(userId)
+    }
+
+    const confirmDeleteUser = async () => {
+        if (!userToDelete) return
+        try {
+            await api.delete(`/api/auth/users/${userToDelete}/`)
+            fetchUsers()
+            toast({
+                title: "Succès",
+                description: "Utilisateur supprimé avec succès",
+            })
+        } catch (error) {
+            console.error('Failed to delete user:', error)
+            toast({
+                variant: "destructive",
+                title: "Erreur",
+                description: "Erreur lors de la suppression de l'utilisateur",
+            })
+        } finally {
+            setUserToDelete(null)
         }
     }
 
@@ -62,6 +89,7 @@ export default function AdminUsersPage() {
                                 <TableHead>Nom complet</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Rôle</TableHead>
+                                <TableHead>Spécialité</TableHead>
                                 <TableHead>Téléphone</TableHead>
                                 <TableHead>Actions</TableHead>
                             </TableRow>
@@ -77,6 +105,7 @@ export default function AdminUsersPage() {
                                                 u.role === 'patient' ? 'Patient' :
                                                     u.role === 'admin' ? 'Administrateur' : u.role
                                     }</TableCell>
+                                    <TableCell>{u.specialty_name || '-'}</TableCell>
                                     <TableCell>{u.phone || '-'}</TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-2">
@@ -103,6 +132,23 @@ export default function AdminUsersPage() {
                     </Table>
                 </CardContent>
             </Card>
+
+            <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Cette action est irréversible. Cela supprimera définitivement cet utilisateur et toutes ses données associées.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                        <AlertDialogAction onClick={confirmDeleteUser} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            Supprimer
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }
