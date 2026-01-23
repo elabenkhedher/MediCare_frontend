@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { UserPlus, User } from "lucide-react"
+import { UserPlus, User, HeartPulse } from "lucide-react"
 import api from "@/lib/api"
 import { useToast } from "@/components/ui/use-toast"
 
@@ -21,7 +21,8 @@ export default function PatientsPage() {
     language: "FR", origin: "", insurance_provider: "", insurance_number: "",
     copay_percentage: 0, consent_given: false, consent_type: "GENERAL",
     date_of_birth: "",
-    guardian: { first_name: "", last_name: "", relationship: "", phone: "" }
+    guardian: { first_name: "", last_name: "", relationship: "", phone: "" },
+    emergency_contact: { first_name: "", last_name: "", relationship: "OTHER", phone: "", priority: 1, is_active: true, can_give_consent: false, notify_emergencies: true }
   })
 
   const calculateAge = (dobString: string) => {
@@ -39,11 +40,9 @@ export default function PatientsPage() {
   const isMinor = calculateAge(newPatient.date_of_birth) !== null && (calculateAge(newPatient.date_of_birth) || 0) < 18;
   const { toast } = useToast()
 
-  // Vérifier si l'utilisateur peut ajouter des patients (secrétaire ou admin uniquement)
   const canAddPatient = user?.role === 'secretary' || user?.role === 'admin'
 
   const handleCreatePatient = async () => {
-    // Validation côté client
     if (!newPatient.first_name || !newPatient.last_name) {
       toast({
         variant: "destructive",
@@ -92,6 +91,7 @@ export default function PatientsPage() {
         ...newPatient,
         date_of_birth: newPatient.date_of_birth || null,
         guardian: isMinor ? newPatient.guardian : null,
+        emergency_contacts_data: [newPatient.emergency_contact],
         username: newPatient.email,
         role: 'patient'
       }
@@ -103,13 +103,13 @@ export default function PatientsPage() {
         language: "FR", origin: "", insurance_provider: "", insurance_number: "",
         copay_percentage: 0, consent_given: false, consent_type: "GENERAL",
         date_of_birth: "",
-        guardian: { first_name: "", last_name: "", relationship: "", phone: "" }
+        guardian: { first_name: "", last_name: "", relationship: "", phone: "" },
+        emergency_contact: { first_name: "", last_name: "", relationship: "OTHER", phone: "", priority: 1, is_active: true, can_give_consent: false, notify_emergencies: true }
       })
       toast({
         title: "Succès",
         description: "Patient créé avec succès !",
       })
-      // Recharger la page pour rafraîchir la liste
       window.location.reload()
     } catch (e: any) {
       console.error(e)
@@ -185,6 +185,33 @@ export default function PatientsPage() {
                       </div>
                     </div>
                   )}
+
+                  <div className="space-y-3 p-3 border border-primary/20 bg-primary/5 rounded-md">
+                    <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                      <HeartPulse className="h-4 w-4" />
+                      Contact d'Urgence (Principal)
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input placeholder="Prénom" value={newPatient.emergency_contact.first_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, first_name: e.target.value } })} className="bg-white" />
+                      <Input placeholder="Nom" value={newPatient.emergency_contact.last_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, last_name: e.target.value } })} className="bg-white" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Select value={newPatient.emergency_contact.relationship} onValueChange={v => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, relationship: v as any } })}>
+                        <SelectTrigger className="bg-white h-9">
+                          <SelectValue placeholder="Relation" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SPOUSE">Conjoint(e)</SelectItem>
+                          <SelectItem value="PARENT">Parent</SelectItem>
+                          <SelectItem value="CHILD">Enfant</SelectItem>
+                          <SelectItem value="SIBLING">Frère/Sœur</SelectItem>
+                          <SelectItem value="FRIEND">Ami(e)</SelectItem>
+                          <SelectItem value="OTHER">Autre</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Input placeholder="Téléphone" value={newPatient.emergency_contact.phone} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, phone: e.target.value } })} className="bg-white" />
+                    </div>
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <Input placeholder="Téléphone" value={newPatient.phone} onChange={e => setNewPatient({ ...newPatient, phone: e.target.value })} />
                     <Select value={newPatient.language} onValueChange={v => setNewPatient({ ...newPatient, language: v })}>
@@ -195,7 +222,6 @@ export default function PatientsPage() {
                         <SelectItem value="FR">Français</SelectItem>
                         <SelectItem value="AR">Arabe</SelectItem>
                         <SelectItem value="EN">Anglais</SelectItem>
-                        <SelectItem value="ES">Espagnol</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

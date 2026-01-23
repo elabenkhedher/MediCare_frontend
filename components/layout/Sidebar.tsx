@@ -15,7 +15,7 @@ const MENU_ITEMS = [
   { label: "Utilisateurs", href: "/dashboard/admin/users", icon: Users, roles: ["admin"] },
   { label: "Finances", href: "/dashboard/finances", icon: Wallet, roles: ["admin", "secretary"], module: "ENABLE_TREASURY" },
   { label: "Consultations", href: "/dashboard/consultations", icon: Stethoscope, roles: ["doctor"] },
-  { label: "Ordonnances", href: "/dashboard/prescriptions", icon: Pill, roles: ["doctor", "patient"] },
+  { label: "Ordonnances", href: "/dashboard/prescriptions", icon: Pill, roles: ["doctor"] },
   { label: "Disponibilités", href: "/dashboard/doctor/availability", icon: Calendar, roles: ["doctor"] },
   { label: "Journal d'Audit", href: "/dashboard/admin/audit", icon: Calendar, roles: ["admin"] },
   { label: "Système", href: "/dashboard/admin/settings", icon: Settings, roles: ["admin"] },

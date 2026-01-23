@@ -97,14 +97,65 @@ export function PatientProfile({ patient, user, onRefresh }: PatientProfileProps
                 <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                         <AlertCircle className="h-5 w-5 text-primary" />
-                        Contact d'urgence
+                        Contacts d'urgence
                     </CardTitle>
                 </CardHeader>
-                <CardContent>
-                    {/* If we had emergency contact fields in the Patient interface, we would show them here */}
-                    <p className="text-sm text-muted-foreground italic">Aucun contact d'urgence renseigné</p>
+                <CardContent className="space-y-4">
+                    {patient.emergency_contacts_list && patient.emergency_contacts_list.length > 0 ? (
+                        <div className="grid gap-3">
+                            {patient.emergency_contacts_list.map((contact, idx) => (
+                                <div key={contact.id || idx} className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg border border-primary/10">
+                                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">
+                                        {contact.priority}
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="font-medium">{contact.first_name} {contact.last_name}</p>
+                                        <p className="text-xs text-primary">{contact.relationship_display}</p>
+                                        <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                                            <Phone className="h-3 w-3" /> {contact.phone}
+                                        </p>
+                                        {contact.email && (
+                                            <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                                <Mail className="h-3 w-3" /> {contact.email}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground italic">Aucun contact d'urgence renseigné</p>
+                    )}
                 </CardContent>
             </Card>
+
+            {/* Guardian section for minors */}
+            {patient.guardian_details && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                            <User className="h-5 w-5 text-orange-600" />
+                            Tuteur légal
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-start gap-3 p-3 bg-orange-50 rounded-lg border border-orange-200">
+                            <div className="flex-1">
+                                <p className="font-medium">{patient.guardian_details.first_name} {patient.guardian_details.last_name}</p>
+                                <p className="text-xs text-orange-700">{patient.guardian_details.relationship}</p>
+                                <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                                    <Phone className="h-3 w-3" /> {patient.guardian_details.phone}
+                                </p>
+                                {patient.guardian_details.email && (
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                        <Mail className="h-3 w-3" /> {patient.guardian_details.email}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     )
 }

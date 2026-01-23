@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Calendar, ClipboardList, Phone, Check, X, Trash2, Clock, Keyboard } from "lucide-react"
+import { Users, Calendar, ClipboardList, Phone, Check, X, Trash2, Clock, Keyboard, Stethoscope } from "lucide-react"
 import api from "@/lib/api"
 import { Kbd } from "@/components/ui/kbd"
 
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { UserPlus, User, Plus } from "lucide-react"
+import { UserPlus, User, Plus, HeartPulse } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import {
   AlertDialog,
@@ -33,31 +33,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-
-/**
- * ============================================================================
- * RACCOURCIS CLAVIER - DASHBOARD SECRÉTAIRE
- * ============================================================================
- * 
- * Ce composant implémente des raccourcis clavier pour améliorer la productivité
- * du secrétaire médical. Les raccourcis sont gérés via useEffect et 
- * window.addEventListener("keydown").
- * 
- * RACCOURCIS DISPONIBLES:
- * - Touche "P" : Ouvre le formulaire d'ajout de patient
- * - Touche "R" : Ouvre le formulaire d'ajout de rendez-vous
- * 
- * CONTRAINTES:
- * - Les raccourcis ne se déclenchent PAS quand un input/textarea est focus
- * - Ils fonctionnent uniquement dans le dashboard secrétaire
- * - Le composant Kbd est utilisé uniquement pour l'affichage, pas la logique
- * 
- * ============================================================================
- */
-
 export default function SecretaryDashboardPage() {
   const { user } = useCurrentUser()
+  const [statsPeriod, setStatsPeriod] = useState("daily")
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [tasks, setTasks] = useState<string[]>([])
   const [stats, setStats] = useState([
+    {
+      title: "Rendez-vous",
+      icon: Calendar,
+      value: "Chargement...",
+      color: "bg-green-500/10 text-green-600",
+    },
     {
       title: "Total Patients",
       icon: Users,
@@ -65,39 +52,43 @@ export default function SecretaryDashboardPage() {
       color: "bg-blue-500/10 text-blue-600",
     },
     {
-      title: "Rendez-vous du jour",
-      icon: Calendar,
-      value: "Chargement...",
-      color: "bg-green-500/10 text-green-600",
-    },
-    {
-      title: "Tâches en attente",
-      icon: ClipboardList,
+      title: "Nouveaux Patients",
+      icon: UserPlus,
       value: "Chargement...",
       color: "bg-purple-500/10 text-purple-600",
     },
     {
-      title: "Appels traités",
-      icon: Phone,
+      title: "Médecins",
+      icon: Stethoscope,
       value: "Chargement...",
       color: "bg-orange-500/10 text-orange-600",
     },
   ])
-  const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [tasks, setTasks] = useState<string[]>([])
 
-  // State for forms (contrôlés par useState pour les modals)
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false)
   const [isAddAppointmentOpen, setIsAddAppointmentOpen] = useState(false)
   const [doctors, setDoctors] = useState<any[]>([])
   const [patients, setPatients] = useState<any[]>([])
 
   const [newPatient, setNewPatient] = useState({
-    first_name: "", last_name: "", email: "", phone: "", password: "", password2: "",
-    language: "FR", origin: "", insurance_provider: "", insurance_number: "",
-    copay_percentage: 0, consent_given: false, consent_type: "GENERAL",
+    username: "",
+    email: "",
+    password: "",
+    password2: "",
+    first_name: "",
+    last_name: "",
+    role: "patient",
+    phone: "",
+    language: "FR",
+    origin: "",
+    insurance_provider: "",
+    insurance_number: "",
+    copay_percentage: 0,
+    consent_given: false,
+    consent_type: "GENERAL",
     date_of_birth: "",
-    guardian: { first_name: "", last_name: "", relationship: "", phone: "" }
+    guardian: { first_name: "", last_name: "", relationship: "", phone: "" },
+    emergency_contact: { first_name: "", last_name: "", relationship: "OTHER", phone: "", priority: 1, is_active: true, can_give_consent: false, notify_emergencies: true }
   })
 
   const calculateAge = (dobString: string) => {
@@ -123,80 +114,45 @@ export default function SecretaryDashboardPage() {
   const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA')) // YYYY-MM-DD local
   const [apptToDelete, setApptToDelete] = useState<string | null>(null)
   const { toast } = useToast()
-
-  // ============================================================================
-  // GESTION DES RACCOURCIS CLAVIER
-  // ============================================================================
-
-  /**
-   * Vérifie si un élément de saisie est actuellement focus.
-   * Les raccourcis clavier ne doivent pas se déclencher quand l'utilisateur
-   * est en train de taper dans un champ de formulaire.
-   */
   const isInputFocused = useCallback((): boolean => {
     const activeElement = document.activeElement
     if (!activeElement) return false
 
     const tagName = activeElement.tagName.toLowerCase()
-    // Liste des éléments où les raccourcis doivent être désactivés
     const inputElements = ['input', 'textarea', 'select']
 
-    // Vérifier aussi si l'élément est contentEditable
     const isContentEditable = activeElement.getAttribute('contenteditable') === 'true'
 
     return inputElements.includes(tagName) || isContentEditable
   }, [])
-
-  /**
-   * Gestionnaire d'événements clavier.
-   * Écoute les touches P et R pour ouvrir les modals correspondants.
-   */
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
-    // Ne rien faire si un input est focus
     if (isInputFocused()) return
-
-    // Ne rien faire si une modal est déjà ouverte
     if (isAddPatientOpen || isAddAppointmentOpen || isRescheduleOpen) return
-
-    // Ignorer les raccourcis avec modificateurs (Ctrl, Alt, Meta)
     if (event.ctrlKey || event.altKey || event.metaKey) return
 
     const key = event.key.toLowerCase()
 
     switch (key) {
       case 'p':
-        // Touche P : Ouvrir le formulaire d'ajout de patient
         event.preventDefault()
         setIsAddPatientOpen(true)
         break
       case 'r':
-        // Touche R : Ouvrir le formulaire d'ajout de rendez-vous
         event.preventDefault()
         setIsAddAppointmentOpen(true)
         break
       default:
-        // Autres touches : ne rien faire
         break
     }
   }, [isInputFocused, isAddPatientOpen, isAddAppointmentOpen, isRescheduleOpen])
 
-  /**
-   * useEffect pour attacher/détacher l'écouteur d'événements clavier.
-   * L'écouteur est nettoyé lors du démontage du composant.
-   */
   useEffect(() => {
-    // Attacher l'écouteur d'événements
     window.addEventListener('keydown', handleKeyDown)
-
-    // Fonction de nettoyage
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [handleKeyDown])
 
-  // ============================================================================
-  // FIN DE LA GESTION DES RACCOURCIS CLAVIER
-  // ============================================================================
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
@@ -283,18 +239,38 @@ export default function SecretaryDashboardPage() {
 
   const fetchData = async () => {
     try {
-      const statsRes = await api.get('/api/auth/stats/')
+      const statsRes = await api.get(`/api/auth/stats/?period=${statsPeriod}`)
       setStats(statsRes.data.map((item: any) => {
         let icon = Users
         let label = item.label
-        if (item.label.includes('Appointments')) { icon = Calendar; label = "Rendez-vous"; }
-        else if (item.label.includes('Task')) { icon = ClipboardList; label = "Tâches"; }
-        else if (item.label.includes('Call')) { icon = Phone; label = "Appels"; }
-        else if (item.label.includes('Patient')) { icon = Users; label = "Patients"; }
+        let color = "bg-primary/10 text-primary"
+
+        if (item.label.includes('Appointment')) {
+          icon = Calendar;
+          label = statsPeriod === 'daily' ? "Rendez-vous du jour" : statsPeriod === 'weekly' ? "Rendez-vous (Semaine)" : "Rendez-vous (Mois)"
+          color = "bg-green-500/10 text-green-600"
+        }
+        else if (item.label.includes('Total Patient')) {
+          icon = Users;
+          label = "Total Patients";
+          color = "bg-blue-500/10 text-blue-600"
+        }
+        else if (item.label.includes('New Patient')) {
+          icon = UserPlus;
+          label = statsPeriod === 'daily' ? "Nouveaux Patients (Jour)" : statsPeriod === 'weekly' ? "Nouveaux Patients (Semaine)" : "Nouveaux Patients (Mois)"
+          color = "bg-purple-500/10 text-purple-600"
+        }
+        else if (item.label.includes('Doctor')) {
+          icon = Stethoscope;
+          label = "Médecins";
+          color = "bg-orange-500/10 text-orange-600"
+        }
 
         return {
-          title: label, icon, value: item.value?.toString() || "0",
-          color: item.color.replace('text-', '') === item.color ? 'bg-primary/10 text-primary' : item.color.replace('text-', 'bg-') + '/10 ' + item.color,
+          title: label,
+          icon,
+          value: item.value?.toString() || "0",
+          color: color,
         }
       }))
 
@@ -316,10 +292,9 @@ export default function SecretaryDashboardPage() {
 
   useEffect(() => {
     fetchData()
-  }, [])
+  }, [statsPeriod])
 
   const handleCreatePatient = async () => {
-    // Validation côté client
     if (!newPatient.first_name || !newPatient.last_name) {
       toast({
         variant: "destructive",
@@ -368,21 +343,34 @@ export default function SecretaryDashboardPage() {
         ...newPatient,
         date_of_birth: newPatient.date_of_birth || null,
         guardian: isMinor ? newPatient.guardian : null,
+        emergency_contacts_data: [newPatient.emergency_contact],
         username: newPatient.email,
         role: 'patient'
       }
 
       await api.post('/api/auth/signup/', signupData)
       setIsAddPatientOpen(false)
-      // Réinitialiser le formulaire
       setNewPatient({
-        first_name: "", last_name: "", email: "", phone: "", password: "", password2: "",
-        language: "FR", origin: "", insurance_provider: "", insurance_number: "",
-        copay_percentage: 0, consent_given: false, consent_type: "GENERAL",
+        username: "",
+        email: "",
+        password: "",
+        password2: "",
+        first_name: "",
+        last_name: "",
+        role: "patient",
+        phone: "",
+        language: "FR",
+        origin: "",
+        insurance_provider: "",
+        insurance_number: "",
+        copay_percentage: 0,
+        consent_given: false,
+        consent_type: "GENERAL",
         date_of_birth: "",
-        guardian: { first_name: "", last_name: "", relationship: "", phone: "" }
+        guardian: { first_name: "", last_name: "", relationship: "", phone: "" },
+        emergency_contact: { first_name: "", last_name: "", relationship: "OTHER", phone: "", priority: 1, is_active: true, can_give_consent: false, notify_emergencies: true }
       })
-      fetchData() // Refresh
+      fetchData()
       toast({
         title: "Succès",
         description: "Patient créé avec succès !",
@@ -393,7 +381,6 @@ export default function SecretaryDashboardPage() {
 
       if (e.response?.data) {
         const data = e.response.data
-        // Afficher les erreurs spécifiques du backend
         if (typeof data === 'string') {
           errorMsg = data
         } else if (data.error) {
@@ -407,7 +394,6 @@ export default function SecretaryDashboardPage() {
         } else if (data.password2) {
           errorMsg = "Les mots de passe ne correspondent pas"
         } else {
-          // Afficher toutes les erreurs
           errorMsg = Object.entries(data)
             .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
             .join('\n')
@@ -438,7 +424,6 @@ export default function SecretaryDashboardPage() {
         end_time: endTime || "10:30" // Fallback only if calculation failed
       })
       setIsAddAppointmentOpen(false)
-      // Réinitialiser le formulaire
       setNewAppointment({ patient: "", doctor: "", date: "", start_time: "", end_time: "" })
       fetchData()
       toast({
@@ -470,14 +455,24 @@ export default function SecretaryDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* En-tête avec boutons d'action et indication des raccourcis */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Bienvenue, {user?.first_name} !</h1>
-          <p className="text-muted-foreground mt-2">Gérez les opérations de la clinique et la coordination des patients</p>
+          <div className="flex items-center gap-4 mt-2">
+            <p className="text-muted-foreground">Gérez les opérations de la clinique et la coordination des patients</p>
+            <Select value={statsPeriod} onValueChange={setStatsPeriod}>
+              <SelectTrigger className="w-[150px] h-8 text-xs">
+                <SelectValue placeholder="Période" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">Aujourd'hui</SelectItem>
+                <SelectItem value="weekly">Cette semaine</SelectItem>
+                <SelectItem value="monthly">Ce mois</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="flex gap-2">
-          {/* Dialog Ajouter Patient - Contrôlé par useState */}
           <Dialog open={isAddPatientOpen} onOpenChange={setIsAddPatientOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -518,6 +513,32 @@ export default function SecretaryDashboardPage() {
                   </div>
                 )}
 
+                <div className="space-y-3 p-3 border border-primary/20 bg-primary/5 rounded-md">
+                  <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                    <HeartPulse className="h-4 w-4" />
+                    Contact d'Urgence (Principal)
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input placeholder="Prénom" value={newPatient.emergency_contact.first_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, first_name: e.target.value } })} className="bg-white" />
+                    <Input placeholder="Nom" value={newPatient.emergency_contact.last_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, last_name: e.target.value } })} className="bg-white" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Select value={newPatient.emergency_contact.relationship} onValueChange={v => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, relationship: v as any } })}>
+                      <SelectTrigger className="bg-white h-9">
+                        <SelectValue placeholder="Relation" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="SPOUSE">Conjoint(e)</SelectItem>
+                        <SelectItem value="PARENT">Parent</SelectItem>
+                        <SelectItem value="CHILD">Enfant</SelectItem>
+                        <SelectItem value="SIBLING">Frère/Sœur</SelectItem>
+                        <SelectItem value="FRIEND">Ami(e)</SelectItem>
+                        <SelectItem value="OTHER">Autre</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input placeholder="Téléphone" value={newPatient.emergency_contact.phone} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, phone: e.target.value } })} className="bg-white" />
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <Input placeholder="Téléphone" value={newPatient.phone} onChange={e => setNewPatient({ ...newPatient, phone: e.target.value })} />
                   <Select value={newPatient.language} onValueChange={v => setNewPatient({ ...newPatient, language: v })}>
@@ -528,7 +549,6 @@ export default function SecretaryDashboardPage() {
                       <SelectItem value="FR">Français</SelectItem>
                       <SelectItem value="AR">Arabe</SelectItem>
                       <SelectItem value="EN">Anglais</SelectItem>
-                      <SelectItem value="ES">Espagnol</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -560,7 +580,6 @@ export default function SecretaryDashboardPage() {
             </DialogContent>
           </Dialog>
 
-          {/* Dialog Nouveau Rendez-vous - Contrôlé par useState */}
           <Dialog open={isAddAppointmentOpen} onOpenChange={setIsAddAppointmentOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary">
@@ -596,7 +615,6 @@ export default function SecretaryDashboardPage() {
         </div>
       </div>
 
-      {/* Carte des raccourcis clavier - Affichage uniquement via Kbd */}
       <Card className="border-dashed">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -618,7 +636,6 @@ export default function SecretaryDashboardPage() {
         </CardContent>
       </Card>
 
-      {/* Cartes de statistiques */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon
@@ -638,7 +655,6 @@ export default function SecretaryDashboardPage() {
         })}
       </div>
 
-      {/* Section principale avec rendez-vous et tâches */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
@@ -710,7 +726,6 @@ export default function SecretaryDashboardPage() {
         </Card>
       </div>
 
-      {/* Dialog Reprogrammer Rendez-vous */}
       <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Reprogrammer le rendez-vous</DialogTitle></DialogHeader>

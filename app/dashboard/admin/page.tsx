@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Users, UserPlus, Settings } from "lucide-react"
+import { Users, Stethoscope, UserRound, UserPlus, Settings } from "lucide-react"
 import api from "@/lib/api"
 import { useToast } from "@/components/ui/use-toast"
 
@@ -15,24 +15,31 @@ export default function AdminDashboardPage() {
   const { user } = useCurrentUser()
   const [stats, setStats] = useState([
     {
-      title: "Utilisateurs totaux",
+      title: "Utilisateurs",
       icon: Users,
       value: "Chargement...",
       color: "bg-blue-500/10 text-blue-600",
     },
     {
-      title: "Médecins actifs",
-      icon: Users,
+      title: "Médecins",
+      icon: Stethoscope,
       value: "Chargement...",
       color: "bg-green-500/10 text-green-600",
     },
     {
-      title: "Patients totaux",
-      icon: Users,
+      title: "Patients",
+      icon: UserRound,
       value: "Chargement...",
       color: "bg-purple-500/10 text-purple-600",
     },
+    {
+      title: "Secretaires",
+      icon: UserPlus,
+      value: "Chargement...",
+      color: "bg-yellow-500/10 text-yellow-600",
+    },
   ])
+  const [statsPeriod, setStatsPeriod] = useState("daily")
   const [newUser, setNewUser] = useState({
     username: "",
     email: "",
@@ -50,21 +57,40 @@ export default function AdminDashboardPage() {
 
   const fetchStats = async () => {
     try {
-      const response = await api.get('/api/auth/stats/')
+      const response = await api.get(`/api/auth/stats/?period=${statsPeriod}`)
       const data = response.data
-      setStats(data.map((item: any) => {
+
+      const mappedStats = data.map((item: any) => {
         let label = item.label
-        if (item.label.includes('User')) label = "Utilisateurs"
-        else if (item.label.includes('Doctor')) label = "Médecins"
-        else if (item.label.includes('Patient')) label = "Patients"
+        let icon = Users
+        let color = "bg-blue-500/10 text-blue-600"
+
+        if (item.label.includes('User')) {
+          label = item.label.includes('New') ? (statsPeriod === 'daily' ? "Nouveaux Utilisateurs (Jour)" : statsPeriod === 'weekly' ? "Nouveaux Utilisateurs (Semaine)" : "Nouveaux Utilisateurs (Mois)") : "Total Utilisateurs"
+          icon = Users
+          color = item.label.includes('New') ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
+        } else if (item.label.includes('Doctor')) {
+          label = "Médecins"
+          icon = Stethoscope
+          color = "bg-green-500/10 text-green-600"
+        } else if (item.label.includes('Patient')) {
+          label = "Patients"
+          icon = UserRound
+          color = "bg-purple-500/10 text-purple-600"
+        } else if (item.label.includes('Secretar')) {
+          label = "Secrétaires"
+          icon = UserPlus
+          color = "bg-yellow-500/10 text-yellow-600"
+        }
 
         return {
           title: label,
-          icon: Users,
+          icon: icon,
           value: item.value?.toString() || "0",
-          color: item.color.replace('text-', '') === item.color ? 'bg-primary/10 text-primary' : item.color.replace('text-', 'bg-') + '/10 ' + item.color,
+          color: color,
         }
-      }))
+      })
+      setStats(mappedStats)
     } catch (error) {
       console.error('Failed to fetch stats:', error)
     }
@@ -83,7 +109,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     fetchStats()
     fetchSpecialties()
-  }, [])
+  }, [statsPeriod])
 
   const handleCreateUser = async () => {
     try {
@@ -165,17 +191,32 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Tableau de Bord Administrateur</h1>
-        <p className="text-muted-foreground mt-2">Vue d'ensemble et gestion rapide</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Tableau de Bord Administrateur</h1>
+          <p className="text-muted-foreground mt-2">Vue d'ensemble et gestion rapide</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Label className="text-xs text-muted-foreground">Période :</Label>
+          <Select value={statsPeriod} onValueChange={setStatsPeriod}>
+            <SelectTrigger className="w-[150px] h-9">
+              <SelectValue placeholder="Choisir la période" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="daily">Aujourd'hui</SelectItem>
+              <SelectItem value="weekly">7 derniers jours</SelectItem>
+              <SelectItem value="monthly">30 derniers jours</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
             <Card key={stat.title}>
-              <CardHeader className="pb-3">
+              <CardHeader className="pb-5 pt-5">
                 <CardTitle className="text-sm font-medium flex items-center justify-between">
                   {stat.title}
                   <Icon className={`h-4 w-4 ${stat.color}`} />

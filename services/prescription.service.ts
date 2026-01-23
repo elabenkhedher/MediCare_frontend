@@ -19,7 +19,17 @@ export const prescriptionService = {
   },
 
   async updatePrescription(id: string, data: Partial<Prescription>): Promise<Prescription> {
-    const response = await api.put<Prescription>(`/api/prescriptions/${id}/`, data)
+    const response = await api.patch<Prescription>(`/api/prescriptions/${id}/`, data)
     return response.data
+  },
+
+  async uploadPDF(id: string, pdfBlob: Blob): Promise<void> {
+    const formData = new FormData()
+    formData.append("pdf_file", pdfBlob, `prescription_${id}.pdf`)
+    await api.patch(`/api/prescriptions/${id}/`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    })
   },
 }

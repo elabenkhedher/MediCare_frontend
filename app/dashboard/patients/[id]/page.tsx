@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { patientService } from "@/services/patient.service"
-import type { Patient, MedicalDossier } from "@/types"
+import type { Patient, MedicalDossier, EmergencyContact } from "@/types"
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Edit, Save, X, Check, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink } from "lucide-react"
+import { Edit, Save, X, Check, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink, Clock, Shield, Bell, Pill } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { PrescriptionHistory } from "@/components/prescriptions/PrescriptionHistory"
 
 export default function PatientDetailPage() {
   const { id } = useParams()
@@ -87,7 +88,8 @@ export default function PatientDetailPage() {
       setDossier(dossierData)
       setEditPatient({
         ...patientData,
-        guardian: patientData.guardian_details || { first_name: "", last_name: "", relationship: "", phone: "" }
+        guardian: patientData.guardian_details || { first_name: "", last_name: "", relationship: "", phone: "" },
+        emergency_contacts: patientData.emergency_contacts_list || []
       })
       setEditDossier(dossierData)
     } catch (err) {
@@ -97,6 +99,52 @@ export default function PatientDetailPage() {
       setLoading(false)
     }
   }
+
+  const addEmergencyContact = () => {
+    const newContact: EmergencyContact = {
+      first_name: "",
+      last_name: "",
+      relationship: "OTHER",
+      phone: "",
+      priority: (editPatient.emergency_contacts?.length || 0) + 1,
+      is_active: true,
+      can_give_consent: false,
+      can_receive_results: false,
+      notify_emergencies: true,
+      notify_appointments: false,
+      notify_billing: false,
+    };
+    setEditPatient({
+      ...editPatient,
+      emergency_contacts: [...(editPatient.emergency_contacts || []), newContact]
+    });
+  };
+
+  const removeEmergencyContact = (index: number) => {
+    const contacts = [...(editPatient.emergency_contacts || [])];
+    contacts.splice(index, 1);
+    // Re-order priorities
+    const updatedContacts = contacts.map((c, i) => ({ ...c, priority: i + 1 }));
+    setEditPatient({
+      ...editPatient,
+      emergency_contacts: updatedContacts
+    });
+  };
+
+  const updateEmergencyContact = (index: number, field: keyof EmergencyContact, value: any) => {
+    const contacts = [...(editPatient.emergency_contacts || [])];
+    contacts[index] = { ...contacts[index], [field]: value };
+
+    // Sort by priority if priority was changed
+    if (field === 'priority') {
+      contacts.sort((a, b) => a.priority - b.priority);
+    }
+
+    setEditPatient({
+      ...editPatient,
+      emergency_contacts: contacts
+    });
+  };
 
   const handleUploadDoc = async () => {
     if (!newDoc.file || !newDoc.title) {
@@ -182,11 +230,11 @@ export default function PatientDetailPage() {
       const {
         id: _id, user_id: _uid, email: _email, gender: _gender, name: _name,
         lastVisit: _lv, guardian_details: _gd, created_at: _ca, updated_at: _ua,
-        patient_status: _ps, ...cleanPatient
+        patient_status: _ps, emergency_contacts_list: _ecl, emergency_contacts: ec, ...cleanPatient
       } = editPatient as any;
 
       await Promise.all([
-        patientService.updatePatient(id as string, cleanPatient),
+        patientService.updatePatient(id as string, { ...cleanPatient, emergency_contacts_data: ec }),
         patientService.updateMedicalDossier(id as string, finalDossier)
       ])
       setIsEditing(false)
@@ -257,6 +305,7 @@ export default function PatientDetailPage() {
             <TabsTrigger value="history" className="py-2.5"><Clipboard className="mr-2 h-4 w-4" /> Antécédents</TabsTrigger>
             <TabsTrigger value="vitals" className="py-2.5"><Activity className="mr-2 h-4 w-4" /> Constantes</TabsTrigger>
             <TabsTrigger value="medical" className="py-2.5"><HeartPulse className="mr-2 h-4 w-4" /> Suivi Médical</TabsTrigger>
+            <TabsTrigger value="prescriptions" className="py-2.5"><Pill className="mr-2 h-4 w-4" /> Ordonnances</TabsTrigger>
             <TabsTrigger value="docs" className="py-2.5"><FileText className="mr-2 h-4 w-4" /> Documents</TabsTrigger>
           </TabsList>
 
@@ -503,6 +552,166 @@ export default function PatientDetailPage() {
                       </div>
                     </div>
                   )}
+
+                  <div className="border-t pt-6 mt-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2 text-primary">
+                        <HeartPulse className="h-5 w-5" />
+                        <h3 className="text-lg font-bold">Contacts d'Urgence</h3>
+                      </div>
+                      {isEditing && (
+                        <Button size="sm" variant="outline" onClick={addEmergencyContact} className="h-8">
+                          <Plus className="h-4 w-4 mr-2" /> Ajouter un contact
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      {isEditing ? (
+                        editPatient.emergency_contacts?.map((contact, idx) => (
+                          <Card key={idx} className="relative overflow-hidden border-primary/20 bg-primary/5">
+                            <div className="absolute top-2 right-2 flex gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-destructive hover:text-red-600 hover:bg-red-50"
+                                onClick={() => removeEmergencyContact(idx)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <CardContent className="p-4 space-y-4">
+                              <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Prénom</Label>
+                                  <Input
+                                    value={contact.first_name}
+                                    onChange={e => updateEmergencyContact(idx, 'first_name', e.target.value)}
+                                    className="h-8 text-sm focus-visible:ring-primary"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Nom</Label>
+                                  <Input
+                                    value={contact.last_name}
+                                    onChange={e => updateEmergencyContact(idx, 'last_name', e.target.value)}
+                                    className="h-8 text-sm focus-visible:ring-primary"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Relation</Label>
+                                  <Select
+                                    value={contact.relationship}
+                                    onValueChange={v => updateEmergencyContact(idx, 'relationship', v)}
+                                  >
+                                    <SelectTrigger className="h-8 text-xs">
+                                      <SelectValue placeholder="Relation" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="SPOUSE">Conjoint(e)</SelectItem>
+                                      <SelectItem value="PARENT">Parent</SelectItem>
+                                      <SelectItem value="CHILD">Enfant</SelectItem>
+                                      <SelectItem value="SIBLING">Frère/Sœur</SelectItem>
+                                      <SelectItem value="FRIEND">Ami(e)</SelectItem>
+                                      <SelectItem value="OTHER">Autre</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Téléphone</Label>
+                                  <Input
+                                    value={contact.phone}
+                                    onChange={e => updateEmergencyContact(idx, 'phone', e.target.value)}
+                                    className="h-8 text-sm focus-visible:ring-primary"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-3 pt-2">
+                                <div className="flex flex-col gap-2">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Priorité</Label>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    value={contact.priority}
+                                    onChange={e => updateEmergencyContact(idx, 'priority', parseInt(e.target.value) || 1)}
+                                    className="h-8 text-sm w-16"
+                                  />
+                                </div>
+                                <div className="flex flex-col items-center justify-center gap-1">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Consent.</Label>
+                                  <Switch
+                                    checked={contact.can_give_consent}
+                                    onCheckedChange={v => updateEmergencyContact(idx, 'can_give_consent', v)}
+                                  />
+                                </div>
+                                <div className="flex flex-col items-center justify-center gap-1">
+                                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Urgences</Label>
+                                  <Switch
+                                    checked={contact.notify_emergencies}
+                                    onCheckedChange={v => updateEmergencyContact(idx, 'notify_emergencies', v)}
+                                  />
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))
+                      ) : (
+                        patient.emergency_contacts_list && patient.emergency_contacts_list.length > 0 ? (
+                          patient.emergency_contacts_list.map((contact, idx) => (
+                            <div key={idx} className={`p-4 border rounded-xl flex items-start gap-4 ${contact.priority === 1 ? 'bg-primary/5 border-primary/20 shadow-sm' : 'bg-card'}`}>
+                              <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-lg font-bold">
+                                {contact.priority}
+                              </div>
+                              <div className="flex-1 space-y-2">
+                                <div className="flex justify-between items-center">
+                                  <div>
+                                    <h4 className="font-bold text-sm">{contact.first_name} {contact.last_name}</h4>
+                                    <p className="text-xs text-primary font-medium">{contact.relationship_display}</p>
+                                  </div>
+                                  <div className="flex gap-1">
+                                    {contact.can_give_consent && (
+                                      <div title="Peut donner consentement médical" className="bg-blue-100 text-blue-700 p-1 rounded">
+                                        <Shield className="h-3 w-3" />
+                                      </div>
+                                    )}
+                                    {contact.notify_emergencies && (
+                                      <div title="Reçoit les alertes d'urgence" className="bg-red-100 text-red-700 p-1 rounded">
+                                        <Bell className="h-3 w-3" />
+                                      </div>
+                                    )}
+                                    {!contact.is_currently_valid && (
+                                      <div title="Contact non valide actuellement" className="bg-amber-100 text-amber-700 p-1 rounded">
+                                        <Clock className="h-3 w-3" />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                  <p className="text-xs font-medium flex items-center gap-2">
+                                    <span className="text-muted-foreground">Tel:</span> {contact.phone}
+                                  </p>
+                                  {contact.email && (
+                                    <p className="text-[10px] text-muted-foreground flex items-center gap-2 italic">
+                                      <span className="font-normal">Email:</span> {contact.email}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="lg:col-span-2 py-8 text-center bg-muted/20 border border-dashed rounded-xl">
+                            <HeartPulse className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+                            <p className="text-sm text-muted-foreground">Aucun contact d'urgence configuré</p>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -663,6 +872,11 @@ export default function PatientDetailPage() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Tab: Prescriptions */}
+          <TabsContent value="prescriptions" className="mt-6">
+            <PrescriptionHistory patientId={id as string} />
           </TabsContent>
 
           {/* Tab: Documents */}

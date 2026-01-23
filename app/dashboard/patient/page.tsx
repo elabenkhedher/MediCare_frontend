@@ -9,31 +9,41 @@ import { appointmentService } from "@/services/appointment.service"
 import { prescriptionService } from "@/services/prescription.service"
 import type { Appointment, Prescription } from "@/types"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { PrescriptionActions } from "@/components/prescriptions/PrescriptionActions"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 export default function PatientDashboardPage() {
   const { user } = useCurrentUser()
+  const [statsPeriod, setStatsPeriod] = useState("daily")
+  const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null)
   const [stats, setStats] = useState([
     {
-      title: "Rendez-vous à venir",
+      title: "Rendez-vous",
       icon: Calendar,
       value: "Chargement...",
       color: "bg-blue-500/10 text-blue-600",
     },
     {
-      title: "Ordonnances actives",
+      title: "Ordonnances",
       icon: Pill,
       value: "Chargement...",
       color: "bg-green-500/10 text-green-600",
     },
     {
-      title: "Dossiers médicaux",
-      icon: FileText,
+      title: "Consultations",
+      icon: Stethoscope,
       value: "Chargement...",
       color: "bg-purple-500/10 text-purple-600",
     },
     {
-      title: "Consultations",
-      icon: Stethoscope,
+      title: "En attente",
+      icon: Clock,
       value: "Chargement...",
       color: "bg-orange-500/10 text-orange-600",
     },
@@ -47,7 +57,7 @@ export default function PatientDashboardPage() {
       try {
         setLoading(true)
         const [statsRes, aptsRes, prescriptionsRes] = await Promise.all([
-          api.get('/api/auth/stats/'),
+          api.get(`/api/auth/stats/?period=${statsPeriod}`),
           appointmentService.getAppointments(),
           prescriptionService.getPrescriptions()
         ])
@@ -56,16 +66,34 @@ export default function PatientDashboardPage() {
         setStats(statsRes.data.map((item: any) => {
           let icon = Calendar
           let label = item.label
-          if (item.label.includes('Appointment')) { icon = Calendar; label = "Rendez-vous"; }
-          else if (item.label.includes('Record')) { icon = FileText; label = "Dossiers"; }
-          else if (item.label.includes('Prescription') || item.label.includes('Request')) { icon = Pill; label = "Ordonnances"; }
-          else if (item.label.includes('Consultation')) { icon = Stethoscope; label = "Consultations"; }
+          let color = "bg-primary/10 text-primary"
+
+          if (item.label.includes('Confirmed Appointments')) {
+            icon = Calendar;
+            label = statsPeriod === 'daily' ? "Rendez-vous (Aujourd'hui)" : statsPeriod === 'weekly' ? "Rendez-vous (Semaine)" : "Rendez-vous (Mois)"
+            color = "bg-blue-500/10 text-blue-600"
+          }
+          else if (item.label.includes('Prescription')) {
+            icon = Pill;
+            label = statsPeriod === 'daily' ? "Ordonnances (Aujourd'hui)" : statsPeriod === 'weekly' ? "Ordonnances (Semaine)" : "Ordonnances (Mois)"
+            color = "bg-green-500/10 text-green-600"
+          }
+          else if (item.label.includes('Consultation')) {
+            icon = Stethoscope;
+            label = statsPeriod === 'daily' ? "Consultations (Aujourd'hui)" : statsPeriod === 'weekly' ? "Consultations (Semaine)" : "Consultations (Mois)"
+            color = "bg-purple-500/10 text-purple-600"
+          }
+          else if (item.label.includes('Pending Requests')) {
+            icon = Clock;
+            label = "Demandes en attente";
+            color = "bg-orange-500/10 text-orange-600"
+          }
 
           return {
             title: label,
             icon: icon,
             value: item.value?.toString() || "0",
-            color: item.color.replace('text-', '') === item.color ? 'bg-primary/10 text-primary' : item.color.replace('text-', 'bg-') + '/10 ' + item.color,
+            color: color,
           }
         }))
 
@@ -83,13 +111,27 @@ export default function PatientDashboardPage() {
     }
 
     fetchDashboardData()
-  }, [])
+  }, [statsPeriod, user])
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Bienvenue, {user?.first_name} !</h1>
-        <p className="text-muted-foreground mt-2">Accédez à votre dossier médical et gérez vos rendez-vous</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Bienvenue, {user?.first_name} !</h1>
+          <div className="flex items-center gap-4 mt-2">
+            <p className="text-muted-foreground">Accédez à votre dossier médical et gérez vos rendez-vous</p>
+            <Select value={statsPeriod} onValueChange={setStatsPeriod}>
+              <SelectTrigger className="w-[150px] h-8 text-xs">
+                <SelectValue placeholder="Période" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">Aujourd'hui</SelectItem>
+                <SelectItem value="weekly">Cette semaine</SelectItem>
+                <SelectItem value="monthly">Ce mois</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -151,31 +193,54 @@ export default function PatientDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Traitements en cours</CardTitle>
+            <CardTitle>Dernières Ordonnances</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {prescriptions.flatMap(p => p.items || []).length > 0 ? (
-                prescriptions.flatMap(p => p.items || []).slice(0, 4).map((item, idx) => (
-                  <div key={idx} className="p-3 bg-muted/30 rounded-lg border border-primary/5">
+              {prescriptions.length > 0 ? (
+                prescriptions.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-3 bg-muted/30 rounded-lg border border-primary/5 hover:border-primary/20 transition-colors cursor-pointer group"
+                    onClick={() => setSelectedPrescription(p)}
+                  >
                     <div className="flex justify-between items-start mb-1">
-                      <p className="font-semibold text-sm text-primary">{item.medication_name || item.name}</p>
-                      <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase font-bold tracking-wider">{item.dosage}</span>
+                      <div>
+                        <p className="font-semibold text-sm text-primary group-hover:underline">Ordonnance #{p.id}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Par Dr. {p.doctor_name || "Inconnu"} le {new Date(p.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="text-[10px]">
+                        {p.items?.length || 0} médicament(s)
+                      </Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground italic">
-                      {item.instructions} • {item.duration}
-                    </p>
                   </div>
                 ))
               ) : (
                 <div className="text-center py-6 text-muted-foreground">
-                  <p className="text-sm">Aucun traitement en cours</p>
+                  <p className="text-sm">Aucune ordonnance trouvée</p>
                 </div>
               )}
             </div>
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={!!selectedPrescription} onOpenChange={(open) => !open && setSelectedPrescription(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Ordonnance #{selectedPrescription?.id}</DialogTitle>
+          </DialogHeader>
+          {selectedPrescription && (
+            <PrescriptionActions
+              prescription={selectedPrescription}
+              doctor={null}
+              patientName={user?.first_name + " " + user?.last_name || "Patient"}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

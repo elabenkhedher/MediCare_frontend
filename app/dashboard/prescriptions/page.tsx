@@ -7,7 +7,7 @@ import { prescriptionService } from "@/services/prescription.service"
 import type { Prescription } from "@/types"
 
 import { PrescriptionDialog } from "@/components/prescriptions/PrescriptionDialog"
-import { Plus } from "lucide-react"
+import { Plus, Eye, FileDown, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Kbd } from "@/components/ui/kbd"
@@ -18,6 +18,8 @@ export default function PrescriptionsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showNewDialog, setShowNewDialog] = useState(false)
+  const [selectedRx, setSelectedRx] = useState<Prescription | null>(null)
+  const [showEditDialog, setShowEditDialog] = useState(false)
 
   useEffect(() => {
     fetchPrescriptions()
@@ -35,8 +37,7 @@ export default function PrescriptionsPage() {
     }
   }
 
-  if (loading) return <div>Chargement...</div>
-  // if (error) return <div className="text-destructive">{error}</div> // Allow displaying page even if error to show header
+  if (loading) return <div className="p-8 text-center">Chargement...</div>
 
   return (
     <div className="space-y-4">
@@ -62,6 +63,7 @@ export default function PrescriptionsPage() {
                   <TableHead>Patient</TableHead>
                   <TableHead>Médicaments</TableHead>
                   <TableHead>Notes</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -71,14 +73,28 @@ export default function PrescriptionsPage() {
                     <TableCell>{rx.patient_name || rx.patient}</TableCell>
                     <TableCell>
                       <div className="text-sm">
-                        {rx.items?.map((m) => `${m.name} (${m.dosage})`).join(", ") || "Aucun médicament"}
+                        {rx.items?.map((m) => `${m.name || m.medication_name || ""} (${m.dosage})`).join(", ") || "Aucun médicament"}
                       </div>
                     </TableCell>
                     <TableCell className="max-w-xs truncate">{rx.notes}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedRx(rx)
+                          setShowEditDialog(true)
+                        }}
+                        className="gap-2 border-primary text-primary hover:bg-primary/5 shadow-sm"
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Modifier
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 )) : (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                       Aucune ordonnance trouvée
                     </TableCell>
                   </TableRow>
@@ -95,6 +111,21 @@ export default function PrescriptionsPage() {
           onOpenChange={setShowNewDialog}
           doctorId={user.id}
           onSuccess={fetchPrescriptions}
+        />
+      )}
+
+      {user && selectedRx && (
+        <PrescriptionDialog
+          open={showEditDialog}
+          onOpenChange={setShowEditDialog}
+          doctorId={user.id}
+          patientId={selectedRx.patient.toString()}
+          consultationId={selectedRx.consultation}
+          initialData={selectedRx}
+          onSuccess={() => {
+            fetchPrescriptions()
+            setSelectedRx(null)
+          }}
         />
       )}
     </div>

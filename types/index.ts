@@ -23,6 +23,32 @@ export interface Guardian {
   updated_at?: string
 }
 
+export interface EmergencyContact {
+  id?: number
+  first_name: string
+  last_name: string
+  full_name?: string
+  relationship: "SPOUSE" | "PARENT" | "CHILD" | "SIBLING" | "GRANDPARENT" | "FRIEND" | "NEIGHBOR" | "COLLEAGUE" | "CAREGIVER" | "OTHER"
+  relationship_display?: string
+  phone: string
+  phone_secondary?: string
+  email?: string
+  address?: string
+  priority: number
+  is_active: boolean
+  is_currently_valid?: boolean
+  can_give_consent: boolean
+  can_receive_results: boolean
+  notify_emergencies: boolean
+  notify_appointments: boolean
+  notify_billing: boolean
+  valid_from?: string
+  valid_until?: string
+  notes?: string
+  created_at?: string
+  updated_at?: string
+}
+
 export interface Patient {
   id: string
   user_id: string
@@ -46,6 +72,8 @@ export interface Patient {
   consent_type: 'GENERAL' | 'DATA_SHARING'
   guardian?: number | Partial<Guardian> | null
   guardian_details?: Guardian | null
+  emergency_contacts?: any[]
+  emergency_contacts_list?: EmergencyContact[]
   postal_code: string
   country: string
   created_at: string
@@ -152,8 +180,12 @@ export interface Prescription {
   patient: string
   patient_name?: string
   doctor: string
+  doctor_name?: string
   items: PrescriptionItem[]
   notes: string
+  is_finalized: boolean
+  digital_signature?: string
+  pdf_file?: string
   created_at: string
 }
 

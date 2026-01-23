@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Link from "next/link"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -397,6 +398,14 @@ export default function SettingsPage() {
                       <CardDescription>{meta.description}</CardDescription>
                     </div>
                   </div>
+                  {category === 'notifications' && (
+                    <Link href="/dashboard/admin/settings/reminders">
+                      <Button variant="outline" size="sm">
+                        <Bell className="h-4 w-4 mr-2" />
+                        Configurer les rappels automatiques
+                      </Button>
+                    </Link>
+                  )}
                 </CardHeader>
                 <CardContent>
                   {categorySettings.length === 0 ? (

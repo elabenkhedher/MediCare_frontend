@@ -14,28 +14,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-import type { Patient, Consultation } from "@/types"
+import type { Patient, Consultation, Prescription } from "@/types"
 
 interface PrescriptionFormProps {
   consultationId?: string
   patientId?: string
   doctorId: string
-  onSuccess?: () => void
+  initialData?: Prescription
+  onSuccess?: (prescription: Prescription) => void
 }
 
-export function PrescriptionForm({ consultationId, patientId, doctorId, onSuccess }: PrescriptionFormProps) {
+export function PrescriptionForm({ consultationId, patientId, doctorId, initialData, onSuccess }: PrescriptionFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [medications, setMedications] = useState<PrescriptionItem[]>([])
+  const [medications, setMedications] = useState<PrescriptionItem[]>(
+    initialData?.items?.map(item => ({
+      ...item,
+      name: item.name || item.medication_name || ""
+    })) || []
+  )
   const [availableMedications, setAvailableMedications] = useState<Medication[]>([])
   const [patients, setPatients] = useState<Patient[]>([])
   const [consultations, setConsultations] = useState<Consultation[]>([])
-  const [selectedPatientId, setSelectedPatientId] = useState(patientId || "")
-  const [selectedConsultationId, setSelectedConsultationId] = useState(consultationId || "")
+  const [selectedPatientId, setSelectedPatientId] = useState(patientId || initialData?.patient || "")
+  const [selectedConsultationId, setSelectedConsultationId] = useState(consultationId || initialData?.consultation || "")
   const [openCombobox, setOpenCombobox] = useState(false)
   const [formData, setFormData] = useState({
-    notes: "",
-    expiry_date: "",
+    notes: initialData?.notes || "",
+    expiry_date: initialData?.created_at ? new Date(initialData.created_at).toISOString().split('T')[0] : "", // Defaulting or use dedicated field if available
   })
 
   useEffect(() => {
@@ -98,17 +104,29 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, onSucces
       if (!selectedPatientId || !selectedConsultationId) {
         throw new Error("Veuillez sélectionner un patient et une consultation")
       }
-      await prescriptionService.createPrescription({
-        ...formData,
-        consultation: selectedConsultationId,
-        patient: selectedPatientId,
-        items: medications,
-      })
+
+      let result;
+      if (initialData) {
+        result = await prescriptionService.updatePrescription(initialData.id, {
+          ...formData,
+          consultation: selectedConsultationId,
+          patient: selectedPatientId,
+          items: medications,
+        })
+      } else {
+        result = await prescriptionService.createPrescription({
+          ...formData,
+          consultation: selectedConsultationId,
+          patient: selectedPatientId,
+          items: medications,
+        })
+      }
+
       setMedications([])
       setFormData({ notes: "", expiry_date: "" })
-      onSuccess?.()
+      onSuccess?.(result)
     } catch {
-      setError("Failed to create prescription")
+      setError(initialData ? "Failed to update prescription" : "Failed to create prescription")
     } finally {
       setLoading(false)
     }
@@ -117,7 +135,7 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, onSucces
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Nouvelle Ordonnance</CardTitle>
+        <CardTitle>{initialData ? "Modifier l'Ordonnance" : "Nouvelle Ordonnance"}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -278,7 +296,7 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, onSucces
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">
-            {loading ? "Création en cours..." : "Générer l'Ordonnance"}
+            {loading ? (initialData ? "Mise à jour..." : "Création en cours...") : (initialData ? "Enregistrer les modifications" : "Générer l'Ordonnance")}
           </Button>
         </form>
       </CardContent>
