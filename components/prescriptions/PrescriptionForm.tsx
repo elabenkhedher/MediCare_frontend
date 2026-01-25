@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { prescriptionService } from "@/services/prescription.service"
 import { medicationService } from "@/services/medication.service"
 import type { Medication, PrescriptionItem } from "@/types"
-import { Trash2, Plus, Check, ChevronsUpDown } from "lucide-react"
+import { Trash2, Plus, Check, ChevronsUpDown, Pill } from "lucide-react"
 import { patientService } from "@/services/patient.service"
 import { consultationService } from "@/services/consultation.service"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -133,173 +133,207 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, initialD
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{initialData ? "Modifier l'Ordonnance" : "Nouvelle Ordonnance"}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {error && <div className="text-sm text-destructive">{error}</div>}
+    <div className="space-y-8">
+      {error && (
+        <div className="bg-rose-50 border border-rose-100 p-4 rounded-2xl flex items-center gap-3 text-rose-700 text-sm font-black animate-in slide-in-from-top-2">
+          <Trash2 className="h-4 w-4" />
+          {error}
+        </div>
+      )}
 
-          <div className="grid grid-cols-2 gap-4">
-            {!patientId && (
-              <div>
-                <Label htmlFor="patientSelect">Patient</Label>
-                <Select value={selectedPatientId} onValueChange={setSelectedPatientId}>
-                  <SelectTrigger id="patientSelect">
-                    <SelectValue placeholder="Choisir patient" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {patients.map((p) => (
-                      <SelectItem key={p.id} value={p.id.toString()}>
-                        {p.first_name} {p.last_name}
+      <form onSubmit={handleSubmit} className="space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {!patientId && (
+            <div className="space-y-1.5 ml-1">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70">Patient bénéficiaire</Label>
+              <Select value={selectedPatientId} onValueChange={setSelectedPatientId}>
+                <SelectTrigger className="h-12 rounded-xl bg-white/50 border-border/50 shadow-inner font-bold">
+                  <SelectValue placeholder="Choisir patient" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  {patients.map((p) => (
+                    <SelectItem key={p.id} value={p.id.toString()} className="rounded-lg">
+                      {p.first_name} {p.last_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {!consultationId && (
+            <div className="space-y-1.5 ml-1">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70">Consultation associée</Label>
+              <Select value={selectedConsultationId} onValueChange={setSelectedConsultationId}>
+                <SelectTrigger className="h-12 rounded-xl bg-white/50 border-border/50 shadow-inner font-bold">
+                  <SelectValue placeholder="Choisir consultation" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  {consultations
+                    .filter(c => !selectedPatientId || c.patient.toString() === selectedPatientId.toString())
+                    .map((c) => (
+                      <SelectItem key={c.id} value={c.id.toString()} className="rounded-lg">
+                        {new Date(c.created_at).toLocaleDateString()} - {c.diagnosis.substring(0, 20)}...
                       </SelectItem>
                     ))}
-                  </SelectContent>
-                </Select>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5 ml-1">
+          <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70">Date de fin de validité</Label>
+          <Input
+            type="date"
+            value={formData.expiry_date}
+            onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
+            required
+            className="h-12 rounded-xl bg-white/50 border-border/50 shadow-inner font-bold"
+          />
+        </div>
+
+        <div className="relative">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 px-1">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-2xl bg-primary/10 text-primary">
+                <Pill className="h-5 w-5" />
               </div>
-            )}
-            {!consultationId && (
               <div>
-                <Label htmlFor="consultationSelect">Consultation</Label>
-                <Select value={selectedConsultationId} onValueChange={setSelectedConsultationId}>
-                  <SelectTrigger id="consultationSelect">
-                    <SelectValue placeholder="Choisir consultation" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {consultations
-                      .filter(c => !selectedPatientId || c.patient.toString() === selectedPatientId.toString())
-                      .map((c) => (
-                        <SelectItem key={c.id} value={c.id.toString()}>
-                          {new Date(c.created_at).toLocaleDateString()} - {c.diagnosis.substring(0, 20)}...
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <Label htmlFor="expiry">Date d'expiration</Label>
-            <Input
-              id="expiry"
-              type="date"
-              value={formData.expiry_date}
-              onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
-              required
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <Label>Médicaments</Label>
-              <div className="flex gap-2">
-                <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" role="combobox" aria-expanded={openCombobox} className="justify-between">
-                      Sélectionner un médicament...
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0">
-                    <Command>
-                      <CommandInput placeholder="Rechercher médicament..." />
-                      <CommandList>
-                        <CommandEmpty>Aucun médicament trouvé.</CommandEmpty>
-                        <CommandGroup>
-                          {availableMedications.map((med) => (
-                            <CommandItem
-                              key={med.id}
-                              value={med.name}
-                              onSelect={() => addMedication(med)}
-                            >
-                              <Check className={cn("mr-2 h-4 w-4", "opacity-0")} />
-                              {med.name} {med.strength}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-
-                <Button type="button" variant="secondary" size="sm" onClick={() => addMedication()}>
-                  <Plus className="h-4 w-4 mr-1" />
-                  Autre
-                </Button>
+                <Label className="text-xl font-black text-foreground">Plan de traitement</Label>
+                <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">Médicaments et posologies</p>
               </div>
             </div>
+            <div className="flex gap-2">
+              <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="h-11 rounded-xl border-border/50 bg-white/50 font-bold gap-3 transition-all hover:bg-white active:scale-95 shadow-sm">
+                    Rechercher...
+                    <ChevronsUpDown className="h-4 w-4 opacity-50 transition-transform" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[320px] p-0 rounded-2xl border-none shadow-2xl overflow-hidden">
+                  <Command>
+                    <CommandInput placeholder="Trouver une molécule..." className="h-12 border-none ring-0 focus:ring-0" />
+                    <CommandList className="max-h-[300px]">
+                      <CommandEmpty className="py-6 text-center text-[10px] font-black uppercase tracking-widest text-muted-foreground">Aucun résultat trouvé.</CommandEmpty>
+                      <CommandGroup>
+                        {availableMedications.map((med) => (
+                          <CommandItem
+                            key={med.id}
+                            value={med.name}
+                            onSelect={() => addMedication(med)}
+                            className="p-3 cursor-pointer hover:bg-primary/5 transition-colors border-b border-border/5 last:border-none"
+                          >
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-bold text-sm text-foreground">{med.name}</span>
+                              <span className="text-[10px] font-black text-primary uppercase tracking-tighter opacity-70">{med.strength}</span>
+                            </div>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
 
+              <Button type="button" variant="secondary" className="h-11 rounded-xl font-bold gap-2 px-5" onClick={() => addMedication()}>
+                <Plus className="h-4 w-4" />
+                Ajout Manuel
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-6">
             {medications.map((med, index) => (
-              <Card key={index} className="mb-4 p-4 border-primary/20 bg-primary/5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-xs">Nom du médicament</Label>
+              <div key={index} className="group relative glass border-none shadow-xl rounded-3xl p-6 transition-all hover:shadow-2xl hover:bg-white/80 animate-in slide-in-from-bottom-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeMedication(index)}
+                  className="absolute top-4 right-4 h-9 w-9 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition-all opacity-0 group-hover:opacity-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1">Médicament</Label>
                     <Input
                       value={med.name}
                       onChange={(e) => updateMedication(index, "name", e.target.value)}
                       required
-                      placeholder="ex: Doliprane"
+                      placeholder="Nom de la spécialité"
+                      className="h-11 rounded-xl bg-white/50 border-border/50 font-bold"
                     />
                   </div>
-                  <div>
-                    <Label className="text-xs">Dosage</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1">Dosage / Force</Label>
                     <Input
                       value={med.dosage}
                       onChange={(e) => updateMedication(index, "dosage", e.target.value)}
                       required
-                      placeholder="ex: 1000mg"
+                      placeholder="ex: 500mg"
+                      className="h-11 rounded-xl bg-white/50 border-border/50 font-bold tabular-nums"
                     />
                   </div>
-                  <div>
-                    <Label className="text-xs">Durée</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1">Durée du traitement</Label>
                     <Input
                       value={med.duration}
                       onChange={(e) => updateMedication(index, "duration", e.target.value)}
                       required
-                      placeholder="ex: 5 jours"
+                      placeholder="ex: 7 jours"
+                      className="h-11 rounded-xl bg-white/50 border-border/50 font-bold"
                     />
                   </div>
-                  <div className="flex items-end gap-2">
-                    <Button type="button" variant="destructive" size="sm" onClick={() => removeMedication(index)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
                 </div>
-                <div className="mt-4">
-                  <Label className="text-xs">Instructions / Posologie</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1">Instructions & Posologie</Label>
                   <Textarea
                     value={med.instructions}
                     onChange={(e) => updateMedication(index, "instructions", e.target.value)}
                     required
-                    placeholder="ex: 1 comprimé 3 fois par jour après les repas"
+                    placeholder="ex: 1 comprimé le matin au cours du petit-déjeuner pendant toute la durée"
+                    className="rounded-2xl bg-white/50 border-border/50 min-h-[80px] font-medium"
                   />
                 </div>
-              </Card>
+              </div>
             ))}
+
             {medications.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-4 border-2 border-dashed rounded-lg">
-                Aucun médicament ajouté. Recherchez ou ajoutez manuellement.
-              </p>
+              <div className="py-20 text-center text-muted-foreground italic border-2 border-dashed border-border/20 rounded-[2.5rem] bg-muted/5">
+                <Pill className="h-16 w-16 mx-auto mb-4 opacity-5" />
+                <p className="font-bold">Aucun médicament n'a été ajouté à cette prescription.</p>
+                <p className="text-[10px] font-black uppercase tracking-widest mt-1 opacity-60">Utilisez la recherche ci-dessus pour commencer.</p>
+              </div>
             )}
           </div>
+        </div>
 
-          <div>
-            <Label htmlFor="notes">Notes (Optionnel)</Label>
-            <Textarea
-              id="notes"
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Conseils supplémentaires..."
-            />
-          </div>
+        <div className="space-y-1.5 ml-1 pt-4">
+          <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70">Observations confidentielles</Label>
+          <Textarea
+            value={formData.notes}
+            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            placeholder="Conseils d'hygiène de vie, contre-indications spécifiques..."
+            className="rounded-[2rem] bg-white/50 border-border/50 min-h-[120px] font-medium p-6 shadow-inner"
+          />
+        </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? (initialData ? "Mise à jour..." : "Création en cours...") : (initialData ? "Enregistrer les modifications" : "Générer l'Ordonnance")}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full h-16 rounded-[2rem] font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95 gap-3"
+        >
+          {loading ? (
+            <div className="h-5 w-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          ) : (
+            <Check className="h-6 w-6" />
+          )}
+          {loading ? "Calcul en cours..." : (initialData ? "Mettre à jour l'ordonnance" : "Générer l'Ordonnance Médicale")}
+        </Button>
+      </form>
+    </div>
   )
 }

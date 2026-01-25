@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { patientService } from "@/services/patient.service"
+import api from "@/lib/api"
 import type { Patient, MedicalDossier, EmergencyContact } from "@/types"
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute"
 import { Button } from "@/components/ui/button"
@@ -12,9 +14,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Edit, Save, X, Check, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink, Clock, Shield, Bell, Pill } from "lucide-react"
+import { Edit, Save, X, Check, User, Activity, FileText, Clipboard, HeartPulse, Plus, Trash2, ExternalLink, Clock, Shield, Bell, Pill, ChevronLeft, Calendar } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Badge } from "@/components/ui/badge"
+import { cn } from "@/lib/utils"
 import { useToast } from "@/components/ui/use-toast"
 import {
   AlertDialog,
@@ -27,6 +31,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { PrescriptionHistory } from "@/components/prescriptions/PrescriptionHistory"
+import { AppointmentForm } from "@/components/appointments"
+import { ConsentStatus } from "@/components/patients/ConsentStatus"
+import { ConsentModal } from "@/components/patients/ConsentModal"
+import { consentService } from "@/services/consent.service"
 
 export default function PatientDetailPage() {
   const { id } = useParams()
@@ -36,6 +44,9 @@ export default function PatientDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isEditing, setIsEditing] = useState(false)
+  const { user } = useCurrentUser()
+  const [doctors, setDoctors] = useState<any[]>([])
+  const [selectedDoctorForBooking, setSelectedDoctorForBooking] = useState<string>("")
 
   // Edit states with initial empty values to prevent uncontrolled-to-controlled warnings
   const [editPatient, setEditPatient] = useState<Partial<Patient>>({
@@ -60,6 +71,7 @@ export default function PatientDetailPage() {
     file: null as File | null
   })
   const [docToDelete, setDocToDelete] = useState<number | null>(null)
+  const [consentModalOpen, setConsentModalOpen] = useState(false)
 
   const calculateAge = (dobString: string | undefined | null) => {
     if (!dobString) return null;
@@ -80,12 +92,17 @@ export default function PatientDetailPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
-      const [patientData, dossierData] = await Promise.all([
+      const [patientData, dossierData, usersRes] = await Promise.all([
         patientService.getPatient(id as string),
         patientService.getMedicalDossier(id as string),
+        api.get('/api/auth/users/')
       ])
       setPatient(patientData)
       setDossier(dossierData)
+
+      // Filter doctors
+      const allUsers = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data.results || [])
+      setDoctors(allUsers.filter((u: any) => u.role === 'doctor'))
       setEditPatient({
         ...patientData,
         guardian: patientData.guardian_details || { first_name: "", last_name: "", relationship: "", phone: "" },
@@ -267,46 +284,127 @@ export default function PatientDetailPage() {
 
   return (
     <ProtectedRoute requiredRoles={["doctor", "secretary"]}>
-      <div className="container mx-auto py-6 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card p-6 rounded-xl border shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary text-2xl font-bold">
-              {patient.first_name?.[0]}{patient.last_name?.[0]}
+      <div className="space-y-10 pb-16">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 glass p-8 rounded-[2.5rem] shadow-2xl animate-in">
+          <div className="flex items-center gap-8">
+            <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-12 w-12 rounded-2xl hover:bg-primary/10 transition-all active:scale-90">
+              <ChevronLeft className="h-7 w-7" />
+            </Button>
+            <div className="relative group">
+              <div className="h-24 w-24 rounded-[2rem] bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-primary text-4xl font-black shadow-inner border border-primary/10 transition-transform group-hover:scale-105">
+                {patient.first_name?.[0]}{patient.last_name?.[0]}
+              </div>
+              {patient.consent_given && (
+                <div className="absolute -bottom-1 -right-1 h-8 w-8 bg-emerald-500 rounded-xl border-4 border-white flex items-center justify-center text-white shadow-lg animate-bounce-subtle">
+                  <Shield className="h-4 w-4" />
+                </div>
+              )}
             </div>
             <div>
-              <h1 className="text-3xl font-bold">
-                {patient.first_name} {patient.last_name}
-              </h1>
-              <p className="text-muted-foreground">ID: {patient.id} • {patient.gender === 'M' ? 'Homme' : 'Femme'} • {patient.date_of_birth}</p>
+              <div className="flex items-center gap-3">
+                <h1 className="text-4xl font-black tracking-tighter text-foreground">
+                  {patient.first_name} <span className="text-primary">{patient.last_name}</span>
+                </h1>
+                <Badge className={cn(
+                  "px-3 h-6 text-[10px] uppercase font-black tracking-widest rounded-xl border-none",
+                  patient.patient_status === 'ACTIVE' ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"
+                )}>
+                  {patient.patient_status}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-4 mt-2 text-sm font-medium text-muted-foreground italic">
+                <span>Dossier #{patient.id}</span>
+                <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
+                <span>{patient.gender === 'M' ? 'Homme' : 'Femme'}</span>
+                <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
+                <span>Né le {new Date(patient.date_of_birth).toLocaleDateString("fr-FR", { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              </div>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-4 w-full md:w-auto">
             {!isEditing ? (
-              <Button onClick={() => setIsEditing(true)}>
-                <Edit className="mr-2 h-4 w-4" /> Modifier la fiche
-              </Button>
+              <>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="h-14 px-8 rounded-2xl border-border/50 bg-white/50 font-bold gap-3 transition-all hover:bg-white active:scale-95 shadow-lg shadow-black/5">
+                      <Calendar className="h-5 w-5 text-primary" />
+                      Programmer RDV
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="glass border-none shadow-2xl rounded-3xl max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle className="text-2xl font-bold">Nouveau Rendez-vous</DialogTitle>
+                      <DialogDescription className="font-medium italic">Préparation d'une nouvelle consultation pour {patient.first_name}.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-6 space-y-6">
+                      <div className="space-y-1.5 text-xs font-bold text-primary/80 ml-1">Choix du spécialiste
+                        <Select onValueChange={(v) => setSelectedDoctorForBooking(v)}>
+                          <SelectTrigger className="h-12 rounded-xl bg-white/50 border-border/50 mt-1">
+                            <SelectValue placeholder="Sélectionner un médecin" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            {doctors.map((d: any) => (
+                              <SelectItem key={d.id} value={d.id.toString()}>
+                                Dr. {d.first_name} {d.last_name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {selectedDoctorForBooking && (
+                        <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10 shadow-inner animate-in">
+                          <AppointmentForm
+                            patientId={patient.id}
+                            doctorId={selectedDoctorForBooking}
+                            onSuccess={() => {
+                              toast({ title: "Succès", description: "Rendez-vous programmé" })
+                              window.location.reload()
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+
+                <Button onClick={() => setIsEditing(true)} className="h-14 px-8 rounded-2xl font-black shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3">
+                  <Edit className="h-5 w-5" /> Modifier Dossier
+                </Button>
+              </>
             ) : (
               <>
-                <Button variant="outline" onClick={() => { setIsEditing(false); setEditPatient(patient); setEditDossier(dossier || {}); }}>
-                  <X className="mr-2 h-4 w-4" /> Annuler
+                <Button variant="outline" className="h-14 px-8 rounded-2xl border-rose-100 bg-rose-50/30 text-rose-700 font-bold gap-3 transition-all active:scale-95" onClick={() => { setIsEditing(false); setEditPatient(patient); setEditDossier(dossier || {}); }}>
+                  <X className="h-5 w-5" /> Annuler
                 </Button>
-                <Button onClick={handleSave} disabled={loading}>
-                  <Save className="mr-2 h-4 w-4" /> Enregistrer
+                <Button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl font-black shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3">
+                  <Save className="h-5 w-5" /> Enregistrer les Modifications
                 </Button>
               </>
             )}
           </div>
         </div>
 
-        <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 h-auto p-1 bg-muted/50">
-            <TabsTrigger value="info" className="py-2.5"><User className="mr-2 h-4 w-4" /> Informations</TabsTrigger>
-            <TabsTrigger value="history" className="py-2.5"><Clipboard className="mr-2 h-4 w-4" /> Antécédents</TabsTrigger>
-            <TabsTrigger value="vitals" className="py-2.5"><Activity className="mr-2 h-4 w-4" /> Constantes</TabsTrigger>
-            <TabsTrigger value="medical" className="py-2.5"><HeartPulse className="mr-2 h-4 w-4" /> Suivi Médical</TabsTrigger>
-            <TabsTrigger value="prescriptions" className="py-2.5"><Pill className="mr-2 h-4 w-4" /> Ordonnances</TabsTrigger>
-            <TabsTrigger value="docs" className="py-2.5"><FileText className="mr-2 h-4 w-4" /> Documents</TabsTrigger>
+        <Tabs defaultValue="info" className="w-full animate-in delay-200">
+          <TabsList className="flex flex-wrap h-auto p-2 bg-white/30 backdrop-blur-xl border border-white/50 rounded-3xl gap-2 shadow-xl shadow-black/5">
+            {[
+              { value: 'info', label: 'Informations', icon: User, color: 'text-blue-600' },
+              { value: 'history', label: 'Antécédents', icon: Clipboard, color: 'text-amber-600' },
+              { value: 'vitals', label: 'Constantes', icon: Activity, color: 'text-emerald-600' },
+              { value: 'medical', label: 'Suivi Médical', icon: HeartPulse, color: 'text-rose-600' },
+              { value: 'prescriptions', label: 'Ordonnances', icon: Pill, color: 'text-purple-600' },
+              { value: 'docs', label: 'Documents', icon: FileText, color: 'text-indigo-600' }
+            ].map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className="flex-1 py-3 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-lg transition-all"
+              >
+                <tab.icon className={cn("mr-2 h-4 w-4", tab.color)} />
+                {tab.label}
+              </TabsTrigger>
+            ))}
           </TabsList>
 
           {/* Tab: General Information */}
@@ -428,36 +526,50 @@ export default function PatientDetailPage() {
 
                   <div className="border-t pt-4 mt-2">
                     <h3 className="text-sm font-semibold mb-3">Consentement & Conformité</h3>
-                    <div className="flex items-center space-x-2 p-2 border rounded-md">
-                      {isEditing ? (
-                        <>
-                          <input type="checkbox" id="edit-consent" checked={editPatient.consent_given} onChange={e => setEditPatient({ ...editPatient, consent_given: e.target.checked })} className="h-4 w-4" />
-                          <Label htmlFor="edit-consent" className="cursor-pointer text-xs">Consentement obtenu</Label>
-                          {editPatient.consent_given && (
-                            <Select value={editPatient.consent_type || "GENERAL"} onValueChange={v => setEditPatient({ ...editPatient, consent_type: v as any })}>
-                              <SelectTrigger className="w-[120px] h-7 ml-auto text-xs">
-                                <SelectValue placeholder="Type" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="GENERAL">Général</SelectItem>
-                                <SelectItem value="DATA_SHARING">Partage</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        </>
-                      ) : (
-                        <div className="flex flex-col gap-1 w-full">
-                          <div className="flex items-center gap-2">
-                            {patient.consent_given ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
-                            <span className="text-sm font-medium">{patient.consent_given ? "Consentement obtenu" : "Consentement manquant"}</span>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-2 border rounded-md">
+                        {isEditing ? (
+                          <>
+                            <div className="flex items-center space-x-2">
+                              <input type="checkbox" id="edit-consent" checked={editPatient.consent_given} onChange={e => setEditPatient({ ...editPatient, consent_given: e.target.checked })} className="h-4 w-4" />
+                              <Label htmlFor="edit-consent" className="cursor-pointer text-xs">Consentement obtenu</Label>
+                            </div>
+                            {editPatient.consent_given && (
+                              <Select value={editPatient.consent_type || "GENERAL"} onValueChange={v => setEditPatient({ ...editPatient, consent_type: v as any })}>
+                                <SelectTrigger className="w-[120px] h-7 text-xs">
+                                  <SelectValue placeholder="Type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="GENERAL">Général</SelectItem>
+                                  <SelectItem value="DATA_SHARING">Partage</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </>
+                        ) : (
+                          <div className="flex flex-col gap-1 w-full">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                {patient.consent_given ? <Check className="h-4 w-4 text-green-500" /> : <X className="h-4 w-4 text-red-500" />}
+                                <span className="text-sm font-medium">{patient.consent_given ? "Consentement obtenu" : "Consentement manquant"}</span>
+                              </div>
+                              <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => setConsentModalOpen(true)}>
+                                {patient.consent_given ? "Mettre à jour" : "Obtenir"}
+                              </Button>
+                            </div>
+                            {patient.consent_given && patient.consent_date && (
+                              <p className="text-[10px] text-muted-foreground">Donné le: {new Date(patient.consent_date).toLocaleString()}</p>
+                            )}
                           </div>
-                          {patient.consent_given && patient.consent_date && (
-                            <p className="text-[10px] text-muted-foreground">Donné le: {new Date(patient.consent_date).toLocaleString()}</p>
-                          )}
-                          {patient.consent_given && (
-                            <p className="text-[10px] text-muted-foreground">Type: {patient.consent_type === "GENERAL" ? "Général" : "Partage de données"}</p>
-                          )}
-                        </div>
+                        )}
+                      </div>
+
+                      {patient.id && (
+                        <ConsentStatus
+                          key={`${patient.id}-${patient.consent_date}`}
+                          patientId={patient.id}
+                          currentConsentGiven={patient.consent_given}
+                        />
                       )}
                     </div>
                   </div>
@@ -980,6 +1092,20 @@ export default function PatientDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ConsentModal
+        isOpen={consentModalOpen}
+        onClose={() => setConsentModalOpen(false)}
+        onConsentGiven={async () => {
+          // Refresh patient data to reflect new consent status
+          await fetchData()
+          toast({
+            title: "Succès",
+            description: "Consentement mis à jour.",
+          })
+        }}
+        patientId={patient?.id ? parseInt(patient.id) : undefined}
+      />
     </ProtectedRoute >
   )
 }

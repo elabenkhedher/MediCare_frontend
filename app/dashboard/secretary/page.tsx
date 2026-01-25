@@ -4,12 +4,16 @@ import { useState, useEffect, useCallback } from "react"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, Calendar, ClipboardList, Phone, Check, X, Trash2, Clock, Keyboard, Stethoscope } from "lucide-react"
+import { SmartSlotSuggestions } from "@/components/appointments/SmartSlotSuggestions"
+import { AppointmentForm } from "@/components/appointments"
 import api from "@/lib/api"
 import { Kbd } from "@/components/ui/kbd"
+import { cn } from "@/lib/utils"
 
 interface Appointment {
   id: string
   patient_name: string
+  patient_phone?: string
   doctor_name: string
   appointment_date: string
   appointment_time: string
@@ -67,6 +71,8 @@ export default function SecretaryDashboardPage() {
 
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false)
   const [isAddAppointmentOpen, setIsAddAppointmentOpen] = useState(false)
+  const [isCallListOpen, setIsCallListOpen] = useState(false)
+  const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false)
   const [doctors, setDoctors] = useState<any[]>([])
   const [patients, setPatients] = useState<any[]>([])
 
@@ -454,80 +460,89 @@ export default function SecretaryDashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-8 pb-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 animate-in">
         <div>
-          <h1 className="text-3xl font-bold">Bienvenue, {user?.first_name} !</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+            Bienvenue, <span className="text-primary">{user?.first_name} !</span>
+          </h1>
           <div className="flex items-center gap-4 mt-2">
-            <p className="text-muted-foreground">Gérez les opérations de la clinique et la coordination des patients</p>
-            <Select value={statsPeriod} onValueChange={setStatsPeriod}>
-              <SelectTrigger className="w-[150px] h-8 text-xs">
-                <SelectValue placeholder="Période" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="daily">Aujourd'hui</SelectItem>
-                <SelectItem value="weekly">Cette semaine</SelectItem>
-                <SelectItem value="monthly">Ce mois</SelectItem>
-              </SelectContent>
-            </Select>
+            <p className="text-muted-foreground font-medium italic">Coordination et gestion fluide de la clinique.</p>
+            <div className="flex items-center gap-2 bg-card/50 backdrop-blur-md px-3 py-1.5 rounded-xl border border-border/50">
+              <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Période</Label>
+              <Select value={statsPeriod} onValueChange={setStatsPeriod}>
+                <SelectTrigger className="w-[120px] h-7 border-none bg-transparent shadow-none focus:ring-0 text-xs font-bold">
+                  <SelectValue placeholder="Période" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-border/50 shadow-2xl">
+                  <SelectItem value="daily">Aujourd'hui</SelectItem>
+                  <SelectItem value="weekly">Cette semaine</SelectItem>
+                  <SelectItem value="monthly">Ce mois</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-3">
           <Dialog open={isAddPatientOpen} onOpenChange={setIsAddPatientOpen}>
             <DialogTrigger asChild>
-              <Button>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Ajouter Patient
-                <Kbd className="ml-2">P</Kbd>
+              <Button className="h-12 px-6 rounded-2xl shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3">
+                <UserPlus className="h-5 w-5" />
+                <span className="font-bold">Ajouter Patient</span>
+                <Kbd className="bg-white/20 text-white border-none text-[10px]">P</Kbd>
               </Button>
             </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Enregistrer un nouveau patient</DialogTitle></DialogHeader>
+            <DialogContent className="max-w-2xl glass border-none shadow-2xl overflow-y-auto max-h-[90vh]">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-bold">Enregistrer un nouveau patient</DialogTitle>
+              </DialogHeader>
+              {/* Form content remains the same but within redesign context */}
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <Input placeholder="Prénom" value={newPatient.first_name} onChange={e => setNewPatient({ ...newPatient, first_name: e.target.value })} />
-                  <Input placeholder="Nom" value={newPatient.last_name} onChange={e => setNewPatient({ ...newPatient, last_name: e.target.value })} />
+                  <Input placeholder="Prénom" value={newPatient.first_name} onChange={e => setNewPatient({ ...newPatient, first_name: e.target.value })} className="rounded-xl h-11 border-border/50" />
+                  <Input placeholder="Nom" value={newPatient.last_name} onChange={e => setNewPatient({ ...newPatient, last_name: e.target.value })} className="rounded-xl h-11 border-border/50" />
                 </div>
+                {/* ... rest of the form ... */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <Label className="text-xs">Date de naissance</Label>
-                    <Input type="date" value={newPatient.date_of_birth} onChange={e => setNewPatient({ ...newPatient, date_of_birth: e.target.value })} />
+                    <Label className="text-xs ml-1 font-bold text-primary/80">Date de naissance</Label>
+                    <Input type="date" value={newPatient.date_of_birth} onChange={e => setNewPatient({ ...newPatient, date_of_birth: e.target.value })} className="rounded-xl h-11 border-border/50" />
                   </div>
-                  <Input placeholder="Email" className="self-end" value={newPatient.email} onChange={e => setNewPatient({ ...newPatient, email: e.target.value })} />
+                  <Input placeholder="Email" className="self-end rounded-xl h-11 border-border/50" value={newPatient.email} onChange={e => setNewPatient({ ...newPatient, email: e.target.value })} />
                 </div>
 
                 {isMinor && (
-                  <div className="space-y-3 p-3 border border-orange-200 bg-orange-50 rounded-md">
-                    <div className="flex items-center gap-2 text-orange-700 font-semibold text-sm">
+                  <div className="space-y-3 p-4 border border-orange-200/50 bg-orange-50/30 backdrop-blur-sm rounded-2xl">
+                    <div className="flex items-center gap-2 text-orange-700 font-bold text-sm">
                       <User className="h-4 w-4" />
                       Informations du Tuteur (Mineur)
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <Input placeholder="Prénom du tuteur" value={newPatient.guardian.first_name} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, first_name: e.target.value } })} className="bg-white" />
-                      <Input placeholder="Nom du tuteur" value={newPatient.guardian.last_name} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, last_name: e.target.value } })} className="bg-white" />
+                      <Input placeholder="Prénom du tuteur" value={newPatient.guardian.first_name} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, first_name: e.target.value } })} className="bg-white/50 rounded-xl" />
+                      <Input placeholder="Nom du tuteur" value={newPatient.guardian.last_name} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, last_name: e.target.value } })} className="bg-white/50 rounded-xl" />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <Input placeholder="Relation (ex: Père, Mère)" value={newPatient.guardian.relationship} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, relationship: e.target.value } })} className="bg-white" />
-                      <Input placeholder="Téléphone du tuteur" value={newPatient.guardian.phone} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, phone: e.target.value } })} className="bg-white" />
+                      <Input placeholder="Relation (ex: Père, Mère)" value={newPatient.guardian.relationship} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, relationship: e.target.value } })} className="bg-white/50 rounded-xl" />
+                      <Input placeholder="Téléphone du tuteur" value={newPatient.guardian.phone} onChange={e => setNewPatient({ ...newPatient, guardian: { ...newPatient.guardian, phone: e.target.value } })} className="bg-white/50 rounded-xl" />
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-3 p-3 border border-primary/20 bg-primary/5 rounded-md">
-                  <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                <div className="space-y-3 p-4 border border-primary/20 bg-primary/5 rounded-2xl">
+                  <div className="flex items-center gap-2 text-primary font-bold text-sm">
                     <HeartPulse className="h-4 w-4" />
-                    Contact d'Urgence (Principal)
+                    Contact d'Urgence
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <Input placeholder="Prénom" value={newPatient.emergency_contact.first_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, first_name: e.target.value } })} className="bg-white" />
-                    <Input placeholder="Nom" value={newPatient.emergency_contact.last_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, last_name: e.target.value } })} className="bg-white" />
+                    <Input placeholder="Prénom" value={newPatient.emergency_contact.first_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, first_name: e.target.value } })} className="bg-white/50 rounded-xl" />
+                    <Input placeholder="Nom" value={newPatient.emergency_contact.last_name} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, last_name: e.target.value } })} className="bg-white/50 rounded-xl" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <Select value={newPatient.emergency_contact.relationship} onValueChange={v => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, relationship: v as any } })}>
-                      <SelectTrigger className="bg-white h-9">
+                      <SelectTrigger className="bg-white/50 h-10 rounded-xl">
                         <SelectValue placeholder="Relation" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="rounded-xl border-border/50">
                         <SelectItem value="SPOUSE">Conjoint(e)</SelectItem>
                         <SelectItem value="PARENT">Parent</SelectItem>
                         <SelectItem value="CHILD">Enfant</SelectItem>
@@ -536,214 +551,310 @@ export default function SecretaryDashboardPage() {
                         <SelectItem value="OTHER">Autre</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Input placeholder="Téléphone" value={newPatient.emergency_contact.phone} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, phone: e.target.value } })} className="bg-white" />
+                    <Input placeholder="Téléphone" value={newPatient.emergency_contact.phone} onChange={e => setNewPatient({ ...newPatient, emergency_contact: { ...newPatient.emergency_contact, phone: e.target.value } })} className="bg-white/50 rounded-xl" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <Input placeholder="Téléphone" value={newPatient.phone} onChange={e => setNewPatient({ ...newPatient, phone: e.target.value })} />
+                  <Input placeholder="Téléphone" value={newPatient.phone} onChange={e => setNewPatient({ ...newPatient, phone: e.target.value })} className="rounded-xl h-11" />
                   <Select value={newPatient.language} onValueChange={v => setNewPatient({ ...newPatient, language: v })}>
-                    <SelectTrigger>
+                    <SelectTrigger className="rounded-xl h-11">
                       <SelectValue placeholder="Langue" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="rounded-xl">
                       <SelectItem value="FR">Français</SelectItem>
                       <SelectItem value="AR">Arabe</SelectItem>
                       <SelectItem value="EN">Anglais</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <Input placeholder="Origine" value={newPatient.origin} onChange={e => setNewPatient({ ...newPatient, origin: e.target.value })} />
+                <Input placeholder="Origine" value={newPatient.origin} onChange={e => setNewPatient({ ...newPatient, origin: e.target.value })} className="rounded-xl h-11" />
                 <div className="grid grid-cols-3 gap-4">
-                  <Input placeholder="Mutuelle" value={newPatient.insurance_provider} onChange={e => setNewPatient({ ...newPatient, insurance_provider: e.target.value })} />
-                  <Input placeholder="N° Mutuelle" value={newPatient.insurance_number} onChange={e => setNewPatient({ ...newPatient, insurance_number: e.target.value })} />
-                  <Input type="number" placeholder="% Copaiement" value={newPatient.copay_percentage} onChange={e => setNewPatient({ ...newPatient, copay_percentage: parseFloat(e.target.value) || 0 })} />
+                  <Input placeholder="Mutuelle" value={newPatient.insurance_provider} onChange={e => setNewPatient({ ...newPatient, insurance_provider: e.target.value })} className="rounded-xl h-11" />
+                  <Input placeholder="N° Mutuelle" value={newPatient.insurance_number} onChange={e => setNewPatient({ ...newPatient, insurance_number: e.target.value })} className="rounded-xl h-11" />
+                  <Input type="number" placeholder="% Copaiement" value={newPatient.copay_percentage} onChange={e => setNewPatient({ ...newPatient, copay_percentage: parseFloat(e.target.value) || 0 })} className="rounded-xl h-11" />
                 </div>
-                <div className="flex items-center space-x-2 p-2 border rounded-md">
-                  <input type="checkbox" id="consent" checked={newPatient.consent_given} onChange={e => setNewPatient({ ...newPatient, consent_given: e.target.checked })} className="h-4 w-4" />
-                  <Label htmlFor="consent" className="cursor-pointer">Consentement éclairé obtenu</Label>
+                <div className="flex items-center space-x-3 p-3 bg-muted/30 rounded-xl border border-border/50">
+                  <input type="checkbox" id="consent" checked={newPatient.consent_given} onChange={e => setNewPatient({ ...newPatient, consent_given: e.target.checked })} className="h-5 w-5 rounded-md accent-primary" />
+                  <Label htmlFor="consent" className="cursor-pointer font-semibold text-sm">Consentement éclairé obtenu</Label>
                   {newPatient.consent_given && (
                     <Select value={newPatient.consent_type} onValueChange={v => setNewPatient({ ...newPatient, consent_type: v })}>
-                      <SelectTrigger className="w-[180px] h-8 ml-auto">
+                      <SelectTrigger className="w-[180px] h-9 ml-auto rounded-lg">
                         <SelectValue placeholder="Type" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="rounded-xl">
                         <SelectItem value="GENERAL">Général</SelectItem>
                         <SelectItem value="DATA_SHARING">Partage de données</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
                 </div>
-                <Input type="password" placeholder="Mot de passe" value={newPatient.password} onChange={e => setNewPatient({ ...newPatient, password: e.target.value })} />
-                <Input type="password" placeholder="Confirmer le mot de passe" value={newPatient.password2} onChange={e => setNewPatient({ ...newPatient, password2: e.target.value })} />
+                <div className="grid grid-cols-2 gap-4">
+                  <Input type="password" placeholder="Mot de passe" value={newPatient.password} onChange={e => setNewPatient({ ...newPatient, password: e.target.value })} className="rounded-xl h-11" />
+                  <Input type="password" placeholder="Confirmer mot de passe" value={newPatient.password2} onChange={e => setNewPatient({ ...newPatient, password2: e.target.value })} className="rounded-xl h-11" />
+                </div>
               </div>
-              <DialogFooter><Button onClick={handleCreatePatient}>Créer le patient</Button></DialogFooter>
+              <DialogFooter className="pt-2">
+                <Button onClick={handleCreatePatient} className="w-full h-12 rounded-2xl font-bold shadow-xl shadow-primary/20">Créer le patient</Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
 
           <Dialog open={isAddAppointmentOpen} onOpenChange={setIsAddAppointmentOpen}>
             <DialogTrigger asChild>
-              <Button variant="secondary">
-                <Plus className="mr-2 h-4 w-4" />
-                Nouveau Rendez-vous
-                <Kbd className="ml-2">R</Kbd>
+              <Button variant="outline" className="h-12 px-6 rounded-2xl border-primary/20 text-primary hover:bg-primary/5 transition-all hover:scale-105 active:scale-95 gap-3">
+                <Plus className="h-5 w-5" />
+                <span className="font-bold">Rendez-vous</span>
+                <Kbd className="bg-primary/10 border-none text-[10px]">R</Kbd>
               </Button>
             </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Programmer un rendez-vous</DialogTitle></DialogHeader>
+            <DialogContent className="glass border-none shadow-2xl rounded-3xl">
+              <DialogHeader><DialogTitle className="text-2xl font-bold">Programmer un rendez-vous</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
                 <Select onValueChange={v => setNewAppointment({ ...newAppointment, patient: v })}>
-                  <SelectTrigger><SelectValue placeholder="Sélectionner le patient" /></SelectTrigger>
-                  <SelectContent>
-                    {patients.filter((p: any) => p.patient_id).map((p: any) => <SelectItem key={p.id} value={p.patient_id.toString()}>{p.first_name} {p.last_name}</SelectItem>)}
+                  <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Sélectionner le patient" /></SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {patients.filter((p: any) => p.patient_id).map((p: any) => (
+                      <SelectItem key={p.id} value={p.patient_id.toString()}>
+                        {p.first_name} {p.last_name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Select onValueChange={v => setNewAppointment({ ...newAppointment, doctor: v })}>
-                  <SelectTrigger><SelectValue placeholder="Sélectionner le médecin" /></SelectTrigger>
-                  <SelectContent>
-                    {doctors.map((d: any) => <SelectItem key={d.id} value={d.id.toString()}>{d.first_name} {d.last_name}</SelectItem>)}
+                  <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Sélectionner le médecin" /></SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {doctors.map((d: any) => (
+                      <SelectItem key={d.id} value={d.id.toString()}>
+                        Dr. {d.first_name} {d.last_name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                <Input type="date" onChange={e => setNewAppointment({ ...newAppointment, date: e.target.value })} />
+
+                {newAppointment.doctor && (
+                  <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10 shadow-inner">
+                    <SmartSlotSuggestions
+                      doctorId={parseInt(newAppointment.doctor)}
+                      onSelect={(date: string, time: string) => setNewAppointment({ ...newAppointment, date, start_time: time })}
+                    />
+                  </div>
+                )}
+
+                <Input
+                  type="date"
+                  value={newAppointment.date}
+                  onChange={e => setNewAppointment({ ...newAppointment, date: e.target.value })}
+                  className="rounded-xl h-11"
+                />
                 <div className="grid grid-cols-2 gap-4">
-                  <Input type="time" placeholder="Début" onChange={e => setNewAppointment({ ...newAppointment, start_time: e.target.value })} />
-                  <Input type="time" placeholder="Fin" onChange={e => setNewAppointment({ ...newAppointment, end_time: e.target.value })} />
+                  <Input
+                    type="time"
+                    placeholder="Début"
+                    value={newAppointment.start_time}
+                    onChange={e => setNewAppointment({ ...newAppointment, start_time: e.target.value })}
+                    className="rounded-xl h-11"
+                  />
+                  <Input
+                    type="time"
+                    placeholder="Fin (optionnel)"
+                    value={newAppointment.end_time}
+                    onChange={e => setNewAppointment({ ...newAppointment, end_time: e.target.value })}
+                    className="rounded-xl h-11"
+                  />
                 </div>
               </div>
-              <DialogFooter><Button onClick={handleCreateAppointment}>Programmer</Button></DialogFooter>
+              <DialogFooter>
+                <Button onClick={handleCreateAppointment} className="w-full h-12 rounded-2xl font-bold shadow-xl shadow-primary/20">Programmer le rendez-vous</Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
       </div>
 
-      <Card className="border-dashed">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Keyboard className="h-4 w-4" />
-            Raccourcis clavier
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-6 text-sm">
-            <div className="flex items-center gap-2">
-              <Kbd>P</Kbd>
-              <span className="text-muted-foreground">Ajouter un patient</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Kbd>R</Kbd>
-              <span className="text-muted-foreground">Nouveau rendez-vous</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat) => {
+        {stats.map((stat, index) => {
           const Icon = stat.icon
+          const colors = [
+            "from-emerald-500/20 to-emerald-600/5 text-emerald-600 border-emerald-200/50",
+            "from-blue-500/20 to-blue-600/5 text-blue-600 border-blue-200/50",
+            "from-purple-500/20 to-purple-600/5 text-purple-600 border-purple-200/50",
+            "from-orange-500/20 to-orange-600/5 text-orange-600 border-orange-200/50"
+          ]
+          const colorClass = colors[index % colors.length];
           return (
-            <Card key={stat.title}>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+            <Card key={stat.title} className={cn("glass-card border-none bg-gradient-to-br animate-in", colorClass, "stagger-" + (index % 4 + 1))}>
+              <CardHeader className="pb-2 pt-6">
+                <CardTitle className="text-[10px] uppercase font-bold tracking-widest flex items-center justify-between opacity-80">
                   {stat.title}
-                  <Icon className={`h-4 w-4 ${stat.color}`} />
+                  <div className="p-2 rounded-lg bg-white/50 backdrop-blur-sm">
+                    <Icon className="h-4 w-4" />
+                  </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+              <CardContent className="pb-6">
+                <div className="text-3xl font-black tracking-tight">{stat.value}</div>
               </CardContent>
             </Card>
           )
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Rendez-vous du jour</CardTitle>
-            <Input
-              type="date"
-              className="w-40 h-8"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <Card className="lg:col-span-2 glass border-none shadow-2xl animate-in stagger-2">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="flex items-center gap-3 text-xl font-bold">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <Calendar className="h-5 w-5" />
+              </div>
+              Rendez-vous du jour
+            </CardTitle>
+            <div className="bg-muted/50 p-1 rounded-xl border border-border/50">
+              <Input
+                type="date"
+                className="w-36 h-8 border-none bg-transparent shadow-none focus-visible:ring-0 text-xs font-bold"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+              />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {appointments.filter(a => (a as any).date === selectedDate).length > 0 ?
                 appointments.filter(a => (a as any).date === selectedDate).map((appointment) => (
-                  <div key={appointment.id} className="flex items-center justify-between p-3 bg-muted rounded">
-                    <div>
-                      <p className="font-medium">{appointment.doctor_name} - {appointment.patient_name}</p>
-                      <p className="text-sm text-muted-foreground">{appointment.appointment_time}</p>
-                      <span className={`px-2 py-0.5 text-xs rounded mt-1 inline-block ${appointment.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                        appointment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                          appointment.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                            appointment.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                              'bg-gray-100 text-gray-800'
-                        }`}>
-                        {appointment.status === 'confirmed' ? 'Confirmé' :
-                          appointment.status === 'pending' ? 'En attente' :
-                            appointment.status === 'completed' ? 'Terminé' :
-                              appointment.status === 'cancelled' ? 'Annulé' : appointment.status}
-                      </span>
+                  <div key={appointment.id} className="flex items-center justify-between p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-primary/30 transition-all hover:shadow-md group">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-primary border border-primary/10">
+                        <User className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-foreground group-hover:text-primary transition-colors">{appointment.doctor_name} - {appointment.patient_name}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Clock className="h-3 w-3 text-muted-foreground" />
+                          <p className="text-xs font-semibold text-muted-foreground">{appointment.appointment_time}</p>
+                          <span className={cn(
+                            "px-2 py-0.5 text-[10px] uppercase font-black rounded-lg ml-2",
+                            appointment.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' :
+                              appointment.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                                appointment.status === 'completed' ? 'bg-blue-100 text-blue-700' :
+                                  'bg-rose-100 text-rose-700'
+                          )}>
+                            {appointment.status === 'pending' ? 'En attente' : appointment.status === 'confirmed' ? 'Confirmé' : appointment.status === 'completed' ? 'Terminé' : appointment.status === 'cancelled' ? 'Annulé' : appointment.status}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {appointment.status === 'pending' && (
                         <>
-                          <Button variant="ghost" size="icon" onClick={() => handleStatusChange(appointment.id, 'confirmed')} title="Confirmer">
-                            <Check className="h-4 w-4 text-green-600" />
+                          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-emerald-100 hover:text-emerald-700" onClick={() => handleStatusChange(appointment.id, 'confirmed')} title="Confirmer">
+                            <Check className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleStatusChange(appointment.id, 'cancelled')} title="Annuler">
-                            <X className="h-4 w-4 text-red-600" />
+                          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-rose-100 hover:text-rose-700" onClick={() => handleStatusChange(appointment.id, 'cancelled')} title="Annuler">
+                            <X className="h-4 w-4" />
                           </Button>
                         </>
                       )}
-                      <Button variant="ghost" size="icon" onClick={() => openReschedule(appointment)} title="Reprogrammer">
-                        <Clock className="h-4 w-4 text-blue-600" />
+                      <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-blue-100 hover:text-blue-700" onClick={() => openReschedule(appointment)} title="Reprogrammer">
+                        <Clock className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(appointment.id)} title="Supprimer">
-                        <Trash2 className="h-4 w-4 text-gray-600" />
+                      <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-rose-100 hover:text-rose-700" onClick={() => handleDelete(appointment.id)} title="Supprimer">
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                 )) : (
-                  <p className="text-sm text-muted-foreground">Aucun rendez-vous aujourd'hui</p>
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+                      <Calendar className="h-8 w-8 text-muted-foreground opacity-20" />
+                    </div>
+                    <p className="text-sm font-bold text-muted-foreground">Aucun rendez-vous pour cette date</p>
+                  </div>
                 )}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Tâches Récentes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {tasks.map((task, index) => (
-                <p key={index} className="text-sm">• {task}</p>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-8 animate-in stagger-3">
+          <Card className="glass border-none shadow-2xl">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                <div className="p-2 rounded-xl bg-accent/10 text-accent">
+                  <ClipboardList className="h-5 w-5" />
+                </div>
+                Tâches Récentes
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {tasks.length > 0 ? tasks.map((task, index) => (
+                  <div key={index} className="flex items-center gap-3 p-3 bg-white/40 rounded-xl border border-border/50 text-sm font-medium">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                    {task}
+                  </div>
+                )) : (
+                  <p className="text-sm font-medium text-muted-foreground italic px-2">Aucune tâche en attente</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass border-none shadow-2xl">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <Phone className="h-5 w-5" />
+                </div>
+                Coordination
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button
+                variant="outline"
+                className="w-full justify-start h-12 rounded-xl border-primary/10 hover:bg-primary/5 hover:text-primary transition-all font-bold"
+                onClick={() => setIsCallListOpen(true)}
+              >
+                Appeler les patients du jour
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start h-12 rounded-xl border-primary/10 hover:bg-primary/5 hover:text-primary transition-all font-bold"
+                onClick={() => setIsAvailabilityOpen(true)}
+              >
+                Vérifier les disponibilités
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Reprogrammer le rendez-vous</DialogTitle></DialogHeader>
+        <DialogContent className="glass border-none shadow-2xl rounded-3xl">
+          <DialogHeader><DialogTitle className="text-2xl font-bold">Reprogrammer le rendez-vous</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
             {selectedAppointment && (
               <>
-                <Input type="date" value={selectedAppointment.date} onChange={e => setSelectedAppointment({ ...selectedAppointment, date: e.target.value })} />
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold text-primary/80 ml-1">Nouvelle Date</Label>
+                  <Input type="date" value={selectedAppointment.date} onChange={e => setSelectedAppointment({ ...selectedAppointment, date: e.target.value })} className="rounded-xl h-11" />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <Input type="time" value={selectedAppointment.start_time} onChange={e => setSelectedAppointment({ ...selectedAppointment, start_time: e.target.value })} />
-                  <Input type="time" value={selectedAppointment.end_time} onChange={e => setSelectedAppointment({ ...selectedAppointment, end_time: e.target.value })} />
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-primary/80 ml-1">Début</Label>
+                    <Input type="time" value={selectedAppointment.start_time} onChange={e => setSelectedAppointment({ ...selectedAppointment, start_time: e.target.value })} className="rounded-xl h-11" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-primary/80 ml-1">Fin</Label>
+                    <Input type="time" value={selectedAppointment.end_time} onChange={e => setSelectedAppointment({ ...selectedAppointment, end_time: e.target.value })} className="rounded-xl h-11" />
+                  </div>
                 </div>
               </>
             )}
           </div>
-          <DialogFooter><Button onClick={handleReschedule}>Mettre à jour</Button></DialogFooter>
+          <DialogFooter>
+            <Button onClick={handleReschedule} className="w-full h-12 rounded-2xl font-bold shadow-xl shadow-primary/20">Mettre à jour l'horaire</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
-
       <AlertDialog open={!!apptToDelete} onOpenChange={(open) => !open && setApptToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -760,6 +871,65 @@ export default function SecretaryDashboardPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Dialog open={isCallListOpen} onOpenChange={setIsCallListOpen}>
+        <DialogContent className="glass border-none shadow-2xl rounded-3xl max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold flex items-center gap-3">
+              <Phone className="h-6 w-6 text-primary" />
+              Appels du jour
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+            {appointments.filter(a => (a as any).date === selectedDate).length > 0 ? (
+              appointments.filter(a => (a as any).date === selectedDate).map((appt: any) => (
+                <div key={appt.id} className="flex items-center justify-between p-4 bg-white/40 rounded-2xl border border-border/50">
+                  <div>
+                    <p className="font-bold">{appt.patient_name}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">{appt.appointment_time}</p>
+                  </div>
+                  <Button size="sm" className="rounded-xl gap-2 font-bold" asChild>
+                    <a href={`tel:${appt.patient_phone}`}>
+                      <Phone className="h-3.5 w-3.5" />
+                      Appeler
+                    </a>
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <p className="text-center py-8 text-muted-foreground font-medium">Aucun patient à appeler pour cette date.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAvailabilityOpen} onOpenChange={setIsAvailabilityOpen}>
+        <DialogContent className="glass border-none shadow-2xl rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold flex items-center gap-3">
+              <Calendar className="h-6 w-6 text-primary" />
+              Disponibilités Médecins
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            {doctors.map((doctor) => (
+              <div key={doctor.id} className="p-4 bg-white/40 rounded-2xl border border-border/50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold">Dr. {doctor.first_name} {doctor.last_name}</p>
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest">Actif</span>
+                </div>
+                <SmartSlotSuggestions
+                  doctorId={doctor.id}
+                  onSelect={(date, time) => {
+                    setNewAppointment({ ...newAppointment, doctor: doctor.id.toString(), date, start_time: time });
+                    setIsAvailabilityOpen(false);
+                    setIsAddAppointmentOpen(true);
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div >
   )
 }

@@ -8,6 +8,7 @@ export interface User {
   is_in_consultation: boolean
   specialty?: number
   specialty_name?: string
+  patient_id?: number
 }
 
 export interface Guardian {
@@ -130,11 +131,13 @@ export interface Appointment {
   patient: number
   doctor: number
   patient_name: string
+  patient_phone?: string
   doctor_name?: string
   date: string
   start_time: string
   end_time: string
   status: "pending" | "confirmed" | "completed" | "cancelled"
+  appointment_type: "normal" | "urgent" | "follow_up" | "emergency"
   reason: string
   notes?: string
   created_at: string
@@ -203,4 +206,16 @@ export interface TokenPayload {
   email: string
   role: string
   exp: number
+}
+
+export interface MedicalConsent {
+  id: number
+  patient: number
+  consent_given: boolean
+  consent_date: string
+  version: string
+  ip_address?: string
+  user_agent?: string
+  created_at: string
+  updated_at: string
 }

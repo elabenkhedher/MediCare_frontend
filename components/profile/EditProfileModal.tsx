@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { User, Patient } from "@/types"
 import { authService } from "@/services/auth.service"
 import { patientService } from "@/services/patient.service"
-import { toast } from "sonner"
+import { useToast } from "@/components/ui/use-toast"
 
 interface EditProfileModalProps {
     user: User
@@ -20,6 +20,7 @@ interface EditProfileModalProps {
 
 export function EditProfileModal({ user, patient, isOpen, onClose, onSuccess }: EditProfileModalProps) {
     const [loading, setLoading] = useState(false)
+    const { toast } = useToast()
     const [formData, setFormData] = useState({
         first_name: user.first_name || "",
         last_name: user.last_name || "",
@@ -56,12 +57,19 @@ export function EditProfileModal({ user, patient, isOpen, onClose, onSuccess }: 
                 })
             }
 
-            toast.success("Profil mis à jour avec succès")
+            toast({
+                title: "Succès",
+                description: "Profil mis à jour avec succès",
+            })
             onSuccess()
             onClose()
         } catch (error) {
             console.error("Failed to update profile:", error)
-            toast.error("Échec de la mise à jour du profil")
+            toast({
+                variant: "destructive",
+                title: "Erreur",
+                description: "Échec de la mise à jour du profil",
+            })
         } finally {
             setLoading(false)
         }

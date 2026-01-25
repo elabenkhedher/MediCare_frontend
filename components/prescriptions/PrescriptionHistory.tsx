@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { PrescriptionActions } from "./PrescriptionActions"
 import { PrescriptionForm } from "./PrescriptionForm"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
+import { cn } from "@/lib/utils"
+import { Pill } from "lucide-react"
 
 interface PrescriptionHistoryProps {
     patientId: string
@@ -50,49 +52,62 @@ export function PrescriptionHistory({ patientId }: PrescriptionHistoryProps) {
 
     if (prescriptions.length === 0) {
         return (
-            <div className="text-center py-12 bg-muted/20 border border-dashed rounded-xl">
-                <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-20" />
-                <p className="text-muted-foreground">Aucune ordonnance trouvée pour ce patient</p>
+            <div className="py-20 text-center text-muted-foreground italic border-2 border-dashed border-border/20 rounded-[2.5rem] bg-muted/5 animate-in">
+                <FileText className="h-16 w-16 mx-auto mb-4 opacity-5" />
+                <p className="font-bold">Aucune ordonnance émise pour ce patient.</p>
+                <p className="text-[10px] font-black uppercase tracking-widest mt-1 opacity-60">L'historique des prescriptions apparaîtra ici.</p>
             </div>
         )
     }
 
     return (
-        <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in">
                 {prescriptions.map((p) => (
-                    <Card key={p.id} className="hover:shadow-md transition-shadow group border-primary/10">
-                        <CardContent className="p-4">
-                            <div className="flex justify-between items-start mb-3">
-                                <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                                    <FileText className="h-5 w-5" />
+                    <Card key={p.id} className="glass group border-none shadow-xl rounded-[2rem] overflow-hidden transition-all hover:shadow-2xl hover:bg-white/80 hover:-translate-y-1">
+                        <CardContent className="p-6">
+                            <div className="flex justify-between items-start mb-6">
+                                <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                                    <FileText className="h-6 w-6" />
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-[10px] text-muted-foreground uppercase font-bold">Ordonnance</p>
-                                    <p className="font-mono text-xs text-primary font-bold">#{p.id}</p>
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 mb-0.5">Réf Presc.</p>
+                                    <p className="font-black text-xs text-primary bg-primary/5 px-2 py-0.5 rounded-lg border border-primary/10 tracking-widest leading-none">#{p.id}</p>
                                 </div>
                             </div>
 
-                            <div className="space-y-1 mb-4">
-                                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                    <Calendar className="h-3 w-3" />
-                                    {new Date(p.created_at).toLocaleDateString("fr-FR", { day: 'numeric', month: 'long', year: 'numeric' })}
-                                </p>
-                                <p className="font-medium text-sm line-clamp-1">
-                                    Dr. {p.doctor_name || "Médecin"}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {p.items?.length || 0} médicament(s)
-                                </p>
+                            <div className="space-y-3 mb-8">
+                                <div className="flex items-center gap-2">
+                                    <Calendar className="h-3.5 w-3.5 text-primary/50" />
+                                    <p className="text-xs font-black text-foreground uppercase tracking-tighter">
+                                        {new Date(p.created_at).toLocaleDateString("fr-FR", { day: '2-digit', month: 'short', year: 'numeric' })}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest leading-tight">Spécialiste</p>
+                                    <p className="font-bold text-sm text-foreground italic">Dr. {p.doctor_name || "Médecin"}</p>
+                                </div>
+                                <div className="pt-2">
+                                    <p className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest mb-2 italic">Traitement ({p.items?.length || 0} art.)</p>
+                                    <div className="flex flex-wrap gap-1">
+                                        {p.items?.slice(0, 2).map((m, i) => (
+                                            <span key={i} className="text-[9px] font-bold bg-white/50 border border-primary/5 px-2 py-0.5 rounded-md text-foreground/70">
+                                                {m.name || m.medication_name}
+                                            </span>
+                                        ))}
+                                        {p.items && p.items.length > 2 && (
+                                            <span className="text-[9px] font-bold text-primary/60 ml-1">+{p.items.length - 2} de plus</span>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
 
                             <Button
                                 variant="outline"
-                                size="sm"
-                                className="w-full gap-2 border-primary/20 hover:border-primary hover:bg-primary/5 group-hover:bg-primary group-hover:text-white transition-all"
+                                className="w-full h-11 rounded-xl gap-3 border-border/50 bg-white/50 font-black uppercase tracking-widest text-[9px] transition-all hover:bg-primary hover:text-white hover:border-primary active:scale-95 shadow-lg shadow-black/5"
                                 onClick={() => setSelectedViewPrescription(p)}
                             >
-                                <Printer className="h-3.5 w-3.5" />
+                                <Printer className="h-4 w-4" />
                                 Voir / Imprimer
                             </Button>
                         </CardContent>
@@ -106,36 +121,41 @@ export function PrescriptionHistory({ patientId }: PrescriptionHistoryProps) {
                     setIsEditingPrescription(false)
                 }
             }}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {isEditingPrescription ? `Modifier l'ordonnance #${selectedViewPrescription?.id}` : `Ordonnance #${selectedViewPrescription?.id}`}
-                        </DialogTitle>
-                    </DialogHeader>
-                    {selectedViewPrescription && (
-                        isEditingPrescription ? (
-                            <PrescriptionForm
-                                doctorId={user?.id || ""}
-                                initialData={selectedViewPrescription}
-                                onSuccess={(updated) => {
-                                    setIsEditingPrescription(false)
-                                    setSelectedViewPrescription(updated)
-                                    loadPrescriptions()
-                                }}
-                            />
-                        ) : (
-                            <PrescriptionActions
-                                prescription={selectedViewPrescription}
-                                doctor={user}
-                                patientName={selectedViewPrescription.patient_name || "Patient"}
-                                onEdit={() => setIsEditingPrescription(true)}
-                                onUpdate={(updated) => {
-                                    setSelectedViewPrescription(updated)
-                                    loadPrescriptions()
-                                }}
-                            />
-                        )
-                    )}
+                <DialogContent className="glass border-none shadow-2xl rounded-[2.5rem] p-0 overflow-hidden max-w-4xl max-h-[90vh]">
+                    <div className="bg-gradient-to-br from-primary/10 to-transparent p-8 pb-4">
+                        <DialogHeader>
+                            <DialogTitle className="text-2xl font-black">
+                                {isEditingPrescription ? `Édition Prescription #${selectedViewPrescription?.id}` : `Consultation Ordonnance #${selectedViewPrescription?.id}`}
+                            </DialogTitle>
+                        </DialogHeader>
+                    </div>
+
+                    <div className="p-8 pt-4 overflow-y-auto max-h-[calc(90vh-120px)]">
+                        {selectedViewPrescription && (
+                            isEditingPrescription ? (
+                                <PrescriptionForm
+                                    doctorId={user?.id || ""}
+                                    initialData={selectedViewPrescription}
+                                    onSuccess={(updated) => {
+                                        setIsEditingPrescription(false)
+                                        setSelectedViewPrescription(updated)
+                                        loadPrescriptions()
+                                    }}
+                                />
+                            ) : (
+                                <PrescriptionActions
+                                    prescription={selectedViewPrescription}
+                                    doctor={user}
+                                    patientName={selectedViewPrescription.patient_name || "Patient"}
+                                    onEdit={() => setIsEditingPrescription(true)}
+                                    onUpdate={(updated) => {
+                                        setSelectedViewPrescription(updated)
+                                        loadPrescriptions()
+                                    }}
+                                />
+                            )
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

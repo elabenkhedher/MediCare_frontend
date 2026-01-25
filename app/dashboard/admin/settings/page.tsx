@@ -30,6 +30,7 @@ import {
   ArrowLeft
 } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
+import { cn } from "@/lib/utils"
 import settingsService, { AppSetting } from "@/services/settings.service"
 import OpeningHoursEditor from "./components/OpeningHoursEditor"
 import HolidaysEditor from "./components/HolidaysEditor"
@@ -190,137 +191,148 @@ export default function SettingsPage() {
     const isSaving = saving[setting.id]
 
     return (
-      <div key={setting.id} className="flex items-start justify-between py-4 border-b last:border-0">
-        <div className="flex-1 space-y-1">
-          <div className="flex items-center gap-2">
-            <Label className="text-sm font-medium">
+      <div key={setting.id} className="group relative flex flex-col md:flex-row md:items-center justify-between gap-6 py-8 border-b border-border/10 last:border-0 hover:bg-primary/5 transition-colors px-6 -mx-6 rounded-2xl overflow-hidden">
+        <div className="flex-1 space-y-1.5">
+          <div className="flex items-center gap-3">
+            <Label className="text-sm font-black text-foreground">
               {setting.description_fr || setting.description || setting.key}
             </Label>
-            <Badge variant={ACCESS_LEVEL_BADGE[setting.access_level]?.variant || "outline"} className="text-xs">
+            <Badge className={cn(
+              "px-2 h-5 text-[8px] uppercase font-black tracking-widest rounded-lg border-none shadow-sm",
+              setting.access_level === 'admin' ? "bg-rose-100 text-rose-700" :
+                setting.access_level === 'admin_doctor' ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+            )}>
               {ACCESS_LEVEL_BADGE[setting.access_level]?.label || setting.access_level}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground">{setting.key}</p>
+          <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest font-mono italic">{setting.key}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {setting.value_type === 'boolean' && (
-            <Switch
-              checked={currentValue}
-              onCheckedChange={(checked) => handleValueChange(setting, checked)}
-              disabled={isSaving}
-            />
-          )}
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {setting.value_type === 'boolean' && (
+              <Switch
+                checked={currentValue}
+                onCheckedChange={(checked) => handleValueChange(setting, checked)}
+                disabled={isSaving}
+                className="data-[state=checked]:bg-primary shadow-inner"
+              />
+            )}
 
-          {setting.value_type === 'integer' && (
-            <div className="flex items-center gap-2">
-              {setting.min_value !== null && setting.max_value !== null ? (
-                <div className="flex items-center gap-3 w-48">
-                  <Slider
-                    value={[currentValue]}
-                    min={setting.min_value}
-                    max={setting.max_value}
-                    step={1}
-                    onValueChange={([val]) => handleValueChange(setting, val)}
+            {setting.value_type === 'integer' && (
+              <div className="flex items-center gap-4">
+                {setting.min_value !== null && setting.max_value !== null ? (
+                  <div className="flex items-center gap-4 w-56">
+                    <Slider
+                      value={[currentValue]}
+                      min={setting.min_value}
+                      max={setting.max_value}
+                      step={1}
+                      onValueChange={([val]) => handleValueChange(setting, val)}
+                      disabled={isSaving}
+                      className="flex-1"
+                    />
+                    <span className="text-sm font-black tabular-nums text-primary w-12 text-center bg-primary/5 py-1 rounded-lg border border-primary/10">
+                      {currentValue}
+                    </span>
+                  </div>
+                ) : (
+                  <Input
+                    type="number"
+                    value={currentValue}
+                    onChange={(e) => handleValueChange(setting, parseInt(e.target.value) || 0)}
                     disabled={isSaving}
-                    className="flex-1"
+                    className="w-24 h-11 rounded-xl bg-white/50 border-border/50 font-black tabular-nums text-center"
                   />
-                  <span className="text-sm font-medium w-10 text-right">{currentValue}</span>
-                </div>
-              ) : (
-                <Input
-                  type="number"
-                  value={currentValue}
-                  onChange={(e) => handleValueChange(setting, parseInt(e.target.value) || 0)}
-                  disabled={isSaving}
-                  className="w-24"
-                />
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
-          {setting.value_type === 'enum' && setting.enum_options && (
-            <Select
-              value={currentValue}
-              onValueChange={(val) => handleValueChange(setting, val)}
-              disabled={isSaving}
-            >
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {setting.enum_options.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+            {setting.value_type === 'enum' && setting.enum_options && (
+              <Select
+                value={currentValue}
+                onValueChange={(val) => handleValueChange(setting, val)}
+                disabled={isSaving}
+              >
+                <SelectTrigger className="w-40 h-11 rounded-xl bg-white/50 border-border/50 font-bold">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  {setting.enum_options.map((option) => (
+                    <SelectItem key={option} value={option} className="rounded-lg">
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
-          {setting.value_type === 'string' && (
-            <Input
-              value={currentValue}
-              onChange={(e) => handleValueChange(setting, e.target.value)}
-              disabled={isSaving}
-              className="w-48"
-            />
-          )}
+            {setting.value_type === 'string' && (
+              <Input
+                value={currentValue}
+                onChange={(e) => handleValueChange(setting, e.target.value)}
+                disabled={isSaving}
+                className="w-56 h-11 rounded-xl bg-white/50 border-border/50 font-medium"
+              />
+            )}
 
-          {setting.value_type === 'json' && (
-            <div className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl">
-              {setting.key === 'CABINET_OPENING_HOURS' ? (
-                <OpeningHoursEditor
-                  value={currentValue}
-                  onChange={(val) => handleValueChange(setting, val)}
-                  disabled={isSaving}
-                />
-              ) : setting.key === 'CABINET_HOLIDAYS' ? (
-                <HolidaysEditor
-                  value={currentValue}
-                  onChange={(val) => handleValueChange(setting, val)}
-                  disabled={isSaving}
-                />
-              ) : (
-                <>
-                  <Textarea
-                    value={typeof currentValue === 'object' ? JSON.stringify(currentValue, null, 2) : currentValue}
-                    onChange={(e) => {
-                      try {
-                        const val = JSON.parse(e.target.value);
-                        handleValueChange(setting, val);
-                      } catch (err) {
-                        handleValueChange(setting, e.target.value)
-                      }
-                    }}
-                    className="font-mono text-xs min-h-[100px]"
+            {setting.value_type === 'json' && (
+              <div className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl">
+                {setting.key === 'CABINET_OPENING_HOURS' ? (
+                  <OpeningHoursEditor
+                    value={currentValue}
+                    onChange={(val) => handleValueChange(setting, val)}
                     disabled={isSaving}
                   />
-                  <p className="text-[10px] text-muted-foreground mt-1">Éditer le JSON brut</p>
-                </>
-              )}
-            </div>
-          )}
+                ) : setting.key === 'CABINET_HOLIDAYS' ? (
+                  <HolidaysEditor
+                    value={currentValue}
+                    onChange={(val) => handleValueChange(setting, val)}
+                    disabled={isSaving}
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <Textarea
+                      value={typeof currentValue === 'object' ? JSON.stringify(currentValue, null, 2) : currentValue}
+                      onChange={(e) => {
+                        try {
+                          const val = JSON.parse(e.target.value);
+                          handleValueChange(setting, val);
+                        } catch (err) {
+                          handleValueChange(setting, e.target.value)
+                        }
+                      }}
+                      className="font-mono text-[10px] min-h-[120px] rounded-2xl bg-white/50 border-border/50 p-4 focus:bg-white transition-all shadow-inner"
+                      disabled={isSaving}
+                    />
+                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 ml-2 italic">Format JSON attendu</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           {hasChange && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2 animate-in slide-in-from-right-2">
               <Button
                 size="icon"
                 variant="ghost"
                 onClick={() => resetSetting(setting)}
                 disabled={isSaving}
+                className="h-11 w-11 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition-all"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-5 w-5" />
               </Button>
               <Button
                 size="icon"
                 onClick={() => saveSetting(setting)}
                 disabled={isSaving}
+                className="h-11 w-11 rounded-xl shadow-lg transition-all active:scale-90"
               >
                 {isSaving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
-                  <Save className="h-4 w-4" />
+                  <Save className="h-5 w-5" />
                 )}
               </Button>
             </div>
@@ -339,41 +351,46 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" onClick={() => window.history.back()}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Retour
-        </Button>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Settings className="h-8 w-8" />
-            Paramètres
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Configurez le fonctionnement de l'application
-          </p>
+    <div className="space-y-10 pb-16">
+      {/* Header section with back button */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 animate-in">
+        <div className="flex items-center gap-6">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => window.history.back()}
+            className="h-12 w-12 rounded-2xl hover:bg-primary/10 transition-all active:scale-90"
+          >
+            <ArrowLeft className="h-7 w-7" />
+          </Button>
+          <div>
+            <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+              Configuration <span className="text-primary">Système</span>
+            </h1>
+            <p className="text-muted-foreground font-medium italic mt-1">Personnalisez MediCareHub selon vos besoins opérationnels.</p>
+          </div>
         </div>
 
         {Object.keys(pendingChanges).length > 0 && (
-          <Badge variant="outline" className="flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3" />
-            {Object.keys(pendingChanges).length} modification(s) non sauvegardée(s)
+          <Badge className="bg-amber-100 text-amber-700 border-none font-bold h-10 px-4 rounded-xl gap-2 shadow-lg shadow-amber-100 animate-pulse">
+            <AlertTriangle className="h-4 w-4" />
+            {Object.keys(pendingChanges).length} Changements en attente
           </Badge>
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="flex flex-wrap gap-1">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-10 animate-in delay-200">
+        <TabsList className="flex flex-wrap h-auto p-2 bg-white/30 backdrop-blur-xl border border-white/50 rounded-3xl gap-2 shadow-xl shadow-black/5">
           {visibleCategories.map(category => {
             const meta = CATEGORY_META[category] || { label: category, icon: Settings }
             const Icon = meta.icon
             return (
-              <TabsTrigger key={category} value={category} className="flex items-center gap-2">
-                <Icon className="h-4 w-4" />
+              <TabsTrigger
+                key={category}
+                value={category}
+                className="flex-1 min-w-[120px] py-3.5 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-lg transition-all"
+              >
+                <Icon className="mr-2 h-4 w-4" />
                 {meta.label}
               </TabsTrigger>
             )
@@ -386,34 +403,37 @@ export default function SettingsPage() {
           const categorySettings = groupedSettings[category] || []
 
           return (
-            <TabsContent key={category} value={category}>
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <Icon className="h-5 w-5 text-primary" />
+            <TabsContent key={category} value={category} className="animate-in slide-in-from-bottom-5">
+              <Card className="glass border-none shadow-2xl overflow-hidden rounded-[2.5rem]">
+                <CardHeader className="pb-8 border-b border-border/10 bg-gradient-to-br from-primary/5 to-transparent p-10">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="flex items-center gap-5">
+                      <div className="h-16 w-16 rounded-2xl bg-white shadow-xl shadow-primary/5 flex items-center justify-center text-primary">
+                        <Icon className="h-8 w-8" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-2xl font-black text-foreground">{meta.label}</CardTitle>
+                        <CardDescription className="font-medium italic text-muted-foreground/80">{meta.description}</CardDescription>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle>{meta.label}</CardTitle>
-                      <CardDescription>{meta.description}</CardDescription>
-                    </div>
+                    {category === 'notifications' && (
+                      <Link href="/dashboard/admin/settings/reminders">
+                        <Button className="h-12 px-6 rounded-xl font-bold gap-3 shadow-xl transition-all hover:scale-105 active:scale-95">
+                          <Bell className="h-5 w-5" />
+                          Rappels Automatiques
+                        </Button>
+                      </Link>
+                    )}
                   </div>
-                  {category === 'notifications' && (
-                    <Link href="/dashboard/admin/settings/reminders">
-                      <Button variant="outline" size="sm">
-                        <Bell className="h-4 w-4 mr-2" />
-                        Configurer les rappels automatiques
-                      </Button>
-                    </Link>
-                  )}
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-10">
                   {categorySettings.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-8">
-                      Aucun paramètre disponible dans cette catégorie
-                    </p>
+                    <div className="py-20 text-center text-muted-foreground italic border-2 border-dashed border-border/50 rounded-3xl">
+                      <Settings className="h-12 w-12 mx-auto mb-4 opacity-5" />
+                      <p>Aucun réglage spécifique pour cette section.</p>
+                    </div>
                   ) : (
-                    <div className="divide-y">
+                    <div className="space-y-2">
                       {categorySettings.map(renderSettingField)}
                     </div>
                   )}
@@ -424,7 +444,7 @@ export default function SettingsPage() {
         })}
       </Tabs>
 
-      {userRole === 'admin' && <SettingsAuditLog />}
+      {userRole === 'admin' && <div className="animate-in delay-500"><SettingsAuditLog /></div>}
     </div>
   )
 }
@@ -450,39 +470,42 @@ function SettingsAuditLog() {
 
   if (loading) return null
 
+  
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-orange-500/10">
-            <FileText className="h-5 w-5 text-orange-600" />
+    <Card className="glass border-none shadow-2xl rounded-[2.5rem] overflow-hidden">
+      <CardHeader className="p-10 pb-6">
+        <div className="flex items-center gap-5">
+          <div className="h-14 w-14 rounded-2xl bg-orange-100 flex items-center justify-center text-orange-600">
+            <FileText className="h-7 w-7" />
           </div>
           <div>
-            <CardTitle>Historique des modifications</CardTitle>
-            <CardDescription>Dernières modifications des paramètres</CardDescription>
+            <CardTitle className="text-xl font-black">Historique des modifications</CardTitle>
+            <CardDescription className="font-medium italic">Traces récentes des changements de configuration.</CardDescription>
           </div>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-10 pt-0">
         {logs.length === 0 ? (
-          <p className="text-muted-foreground text-center py-4">
-            Aucune modification enregistrée
-          </p>
+          <div className="py-10 text-center text-muted-foreground italic border border-dashed rounded-2xl">
+            Aucun historique détecté.
+          </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {logs.map((log) => (
-              <div key={log.id} className="flex items-start justify-between p-3 rounded-lg bg-muted/50">
-                <div className="space-y-1">
-                  <p className="font-medium text-sm">{log.setting_key}</p>
-                  <p className="text-xs text-muted-foreground">
-                    <span className="line-through text-red-500/70">{JSON.stringify(log.old_value)}</span>
-                    {' → '}
-                    <span className="text-green-600">{JSON.stringify(log.new_value)}</span>
-                  </p>
+              <div key={log.id} className="flex items-start justify-between p-5 rounded-2xl bg-white/40 border border-border/50 hover:bg-white transition-all shadow-sm group">
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="font-black text-primary text-xs tracking-widest uppercase">{log.setting_key}</p>
+                    <div className="h-1 w-1 rounded-full bg-muted-foreground/30" />
+                    <p className="text-[10px] font-black uppercase tracking-tighter text-muted-foreground">{log.changed_by}</p>
+                  </div>
+                  <div className="text-[11px] font-medium flex flex-col gap-1">
+                    <span className="text-rose-500/70 border-l-2 border-rose-100 pl-2">Ancien: {JSON.stringify(log.old_value)}</span>
+                    <span className="text-emerald-600 border-l-2 border-emerald-100 pl-2">Nouveau: {JSON.stringify(log.new_value)}</span>
+                  </div>
                 </div>
-                <div className="text-right text-xs text-muted-foreground">
-                  <p>{log.changed_by}</p>
-                  <p>{new Date(log.changed_at).toLocaleString('fr-FR')}</p>
+                <div className="text-right text-[10px] font-black uppercase tracking-tighter text-muted-foreground/40 mt-1">
+                  {new Date(log.changed_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
             ))}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMessagingInstance } from "@/lib/firebase";
 import { getToken, onMessage } from "firebase/messaging";
-import axios from "axios";
+import api from "@/lib/api";
 
 const useFCM = () => {
     const [fcmToken, setFcmToken] = useState<string | null>(null);
@@ -64,20 +64,9 @@ const useFCM = () => {
 
     const registerToken = async (token: string) => {
         try {
-            const accessToken = localStorage.getItem('access_token');
-            if (!accessToken) {
-                console.warn("No access token found in localStorage, cannot register FCM device");
-                return;
-            }
-
-            await axios.post(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/register-device/`,
-                { registration_id: token, device_type: 'web' },
-                {
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                }
+            await api.post(
+                "/api/notifications/register-device/",
+                { registration_id: token, device_type: 'web' }
             );
             console.log("FCM Token registered with backend");
         } catch (error) {
@@ -96,7 +85,7 @@ const useFCM = () => {
                     if (payload.notification) {
                         new Notification(payload.notification.title || 'MediCareHub', {
                             body: payload.notification.body,
-                            icon: '/icon.png'
+                            icon: '/icon.svg' // Correction: icon.png n'existe pas
                         });
                     }
                 });

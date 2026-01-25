@@ -37,8 +37,10 @@ import {
     CreditCard,
     Eye,
     XCircle,
-    Plus
+    Plus,
+    ArrowLeft
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { invoiceService, paymentService } from '@/services/finance.service';
 import { patientService } from '@/services/patient.service';
 import { authService } from '@/services/auth.service';
@@ -231,42 +233,57 @@ export default function InvoicesPage() {
     }
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="space-y-10 pb-16">
             {/* Header */}
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                    <FileText className="h-7 w-7" />
-                    Gestion des Factures
-                </h1>
-                <Button onClick={handleOpenCreate}>
-                    <Plus className="mr-2 h-4 w-4" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 animate-in">
+                <div className="flex items-center gap-6">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => window.history.back()}
+                        className="h-12 w-12 rounded-2xl hover:bg-primary/10 transition-all active:scale-90"
+                    >
+                        <ArrowLeft className="h-7 w-7" />
+                    </Button>
+                    <div>
+                        <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+                            Gestion des <span className="text-primary">Factures</span>
+                        </h1>
+                        <p className="text-muted-foreground font-medium italic mt-1">Audit financier et suivi des encaissements patients.</p>
+                    </div>
+                </div>
+                <Button
+                    onClick={handleOpenCreate}
+                    className="h-14 px-8 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3 font-black text-sm uppercase tracking-widest"
+                >
+                    <Plus className="h-5 w-5" />
                     Nouvelle Facture
                 </Button>
             </div>
 
             {/* Filters */}
-            <Card>
-                <CardContent className="pt-6">
-                    <div className="flex flex-col md:flex-row gap-4">
+            <Card className="glass border-none shadow-2xl rounded-3xl animate-in delay-200">
+                <CardContent className="p-8">
+                    <div className="flex flex-col md:flex-row gap-6">
                         <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/60" />
                             <Input
-                                className="pl-10"
-                                placeholder="Rechercher par numéro, patient ou médecin..."
+                                className="pl-12 h-14 rounded-2xl bg-white/50 border-border/50 shadow-inner font-medium text-lg focus:bg-white transition-all"
+                                placeholder="Rechercher une facture (Réf, Patient, Docteur)..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
                         <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger className="w-full md:w-48">
-                                <SelectValue placeholder="Filtrer par statut" />
+                            <SelectTrigger className="w-full md:w-64 h-14 rounded-2xl bg-white/50 border-border/50 font-black uppercase tracking-widest text-[10px]">
+                                <SelectValue placeholder="Tous les statuts" />
                             </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tous les statuts</SelectItem>
-                                <SelectItem value="pending">Non payé</SelectItem>
-                                <SelectItem value="partial">Partiellement payé</SelectItem>
-                                <SelectItem value="paid">Payé</SelectItem>
-                                <SelectItem value="cancelled">Annulé</SelectItem>
+                            <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                <SelectItem value="all" className="rounded-lg">Tous les statuts</SelectItem>
+                                <SelectItem value="pending" className="rounded-lg">Non payé</SelectItem>
+                                <SelectItem value="partial" className="rounded-lg">Partiellement payé</SelectItem>
+                                <SelectItem value="paid" className="rounded-lg">Payé</SelectItem>
+                                <SelectItem value="cancelled" className="rounded-lg">Annulé</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -274,71 +291,109 @@ export default function InvoicesPage() {
             </Card>
 
             {/* Invoices Table */}
-            <Card>
-                <CardContent className="p-0">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>NUMÉRO</TableHead>
-                                <TableHead>PATIENT</TableHead>
-                                <TableHead>MÉDECIN</TableHead>
-                                <TableHead className="text-right">MONTANT</TableHead>
-                                <TableHead className="text-right">PAYÉ</TableHead>
-                                <TableHead className="text-right">RESTE</TableHead>
-                                <TableHead>STATUT</TableHead>
-                                <TableHead>DATE</TableHead>
-                                <TableHead className="text-right">ACTIONS</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredInvoices.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                                        Aucune facture trouvée
-                                    </TableCell>
+            <Card className="glass border-none shadow-2xl animate-in delay-300 overflow-hidden rounded-[2.5rem]">
+                <CardHeader className="pb-6 border-b border-border/10 bg-gradient-to-br from-primary/5 to-transparent p-10">
+                    <CardTitle className="flex items-center gap-4 text-2xl font-black text-foreground">
+                        <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                            <FileText className="h-6 w-6" />
+                        </div>
+                        Journal de Facturation
+                        <Badge className="bg-primary/10 text-primary border-none font-bold ml-2 h-6 rounded-lg px-2 text-[10px] uppercase tracking-widest">
+                            {filteredInvoices.length} Documents
+                        </Badge>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="px-0">
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader className="bg-muted/50">
+                                <TableRow className="hover:bg-transparent border-border/50">
+                                    <TableHead className="pl-10 text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Référence</TableHead>
+                                    <TableHead className="text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Patient & Médecin</TableHead>
+                                    <TableHead className="text-right text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Total Facturé</TableHead>
+                                    <TableHead className="text-right text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Déjà Réglé</TableHead>
+                                    <TableHead className="text-right text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Solde Restant</TableHead>
+                                    <TableHead className="text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Statut</TableHead>
+                                    <TableHead className="text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Date</TableHead>
+                                    <TableHead className="text-right pr-10 text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">Actions</TableHead>
                                 </TableRow>
-                            ) : (
-                                filteredInvoices.map((invoice) => (
-                                    <TableRow key={invoice.id}>
-                                        <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                                        <TableCell>{invoice.patient_name}</TableCell>
-                                        <TableCell>{invoice.doctor_name}</TableCell>
-                                        <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>
-                                        <TableCell className="text-right">{formatCurrency(invoice.amount_paid)}</TableCell>
-                                        <TableCell className="text-right font-semibold text-amber-600">
-                                            {formatCurrency(invoice.remaining_amount)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={statusVariants[invoice.status] || 'default'}>
-                                                {invoice.status_display}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>{formatDate(invoice.created_at)}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex gap-2 justify-end">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    onClick={() => window.location.href = `/dashboard/finances/invoices/${invoice.id}`}
-                                                >
-                                                    <Eye className="h-4 w-4" />
-                                                </Button>
-                                                {invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        onClick={() => handleOpenPayment(invoice.id)}
-                                                    >
-                                                        <CreditCard className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                            </div>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredInvoices.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={9} className="text-center py-32 text-muted-foreground italic font-medium border-2 border-dashed border-border/20 rounded-b-[2.5rem]">
+                                            <FileText className="h-12 w-12 mx-auto mb-4 opacity-5" />
+                                            Aucun flux financier détecté pour ces critères.
                                         </TableCell>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
+                                ) : (
+                                    filteredInvoices.map((invoice) => (
+                                        <TableRow key={invoice.id} className="group border-border/40 hover:bg-primary/5 transition-all">
+                                            <TableCell className="pl-10 py-6">
+                                                <span className="font-black text-sm text-foreground tabular-nums tracking-wider">{invoice.invoice_number}</span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="font-black text-foreground text-sm group-hover:text-primary transition-colors">{invoice.patient_name}</span>
+                                                    <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">Dr. {invoice.doctor_name}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <span className="font-black text-sm tabular-nums">{formatCurrency(invoice.amount)}</span>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <span className="font-bold text-sm text-emerald-600 tabular-nums">{formatCurrency(invoice.amount_paid)}</span>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <span className={cn(
+                                                    "font-black text-sm tabular-nums",
+                                                    Number(invoice.remaining_amount) > 0 ? "text-rose-500" : "text-emerald-600"
+                                                )}>
+                                                    {formatCurrency(invoice.remaining_amount)}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge className={cn(
+                                                    "px-2.5 h-6 text-[9px] uppercase font-black tracking-widest rounded-xl border-none shadow-sm",
+                                                    invoice.status === 'paid' ? "bg-emerald-100 text-emerald-700" :
+                                                        invoice.status === 'pending' ? "bg-amber-100 text-amber-700" :
+                                                            invoice.status === 'partial' ? "bg-blue-100 text-blue-700" :
+                                                                invoice.status === 'cancelled' ? "bg-rose-100 text-rose-700" : "bg-muted text-muted-foreground"
+                                                )}>
+                                                    {invoice.status_display}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">{formatDate(invoice.created_at)}</span>
+                                            </TableCell>
+                                            <TableCell className="text-right pr-10">
+                                                <div className="flex gap-2 justify-end">
+                                                    <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-10 w-10 rounded-xl hover:bg-primary hover:text-white transition-all active:scale-90"
+                                                        onClick={() => window.location.href = `/dashboard/finances/invoices/${invoice.id}`}
+                                                    >
+                                                        <Eye className="h-5 w-5" />
+                                                    </Button>
+                                                    {invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-10 w-10 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all active:scale-90"
+                                                            onClick={() => handleOpenPayment(invoice.id)}
+                                                        >
+                                                            <CreditCard className="h-5 w-5" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
 

@@ -58,20 +58,30 @@ export default function ProfilePage() {
     if (!user) return null
 
     return (
-        <div className="container mx-auto max-w-4xl space-y-6 p-4">
-            <h1 className="text-3xl font-bold">Mon Profil</h1>
-            {user.role === "patient" && patientData ? (
-                <PatientProfile
-                    patient={patientData}
-                    user={user}
-                    onRefresh={fetchPatientData}
-                />
-            ) : (
-                <StaffProfile
-                    user={user}
-                    onRefresh={() => window.location.reload()}
-                />
-            )}
+        <div className="space-y-10 pb-16">
+            <div className="animate-in">
+                <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+                    Mon <span className="text-primary">Profil</span>
+                </h1>
+                <p className="text-muted-foreground font-medium italic mt-2">
+                    Gérez vos informations personnelles et vos préférences de compte.
+                </p>
+            </div>
+
+            <div className="animate-in delay-200">
+                {user.role === "patient" && patientData ? (
+                    <PatientProfile
+                        patient={patientData}
+                        user={user}
+                        onRefresh={fetchPatientData}
+                    />
+                ) : (
+                    <StaffProfile
+                        user={user}
+                        onRefresh={() => window.location.reload()}
+                    />
+                )}
+            </div>
         </div>
     )
 }

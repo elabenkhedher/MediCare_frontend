@@ -20,7 +20,7 @@ messaging.onBackgroundMessage((payload) => {
     const notificationTitle = payload.notification.title || 'MediCareHub';
     const notificationOptions = {
         body: payload.notification.body,
-        icon: '/icon.png'
+        icon: '/icon.svg'
     };
 
     self.registration.showNotification(notificationTitle, notificationOptions);

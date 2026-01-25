@@ -9,6 +9,7 @@ import { appointmentService } from "@/services/appointment.service"
 import { prescriptionService } from "@/services/prescription.service"
 import type { Appointment, Prescription } from "@/types"
 import { Badge } from "@/components/ui/badge"
+import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PrescriptionActions } from "@/components/prescriptions/PrescriptionActions"
 import {
@@ -16,7 +17,11 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { AppointmentForm } from "@/components/appointments"
 
 export default function PatientDashboardPage() {
   const { user } = useCurrentUser()
@@ -50,17 +55,24 @@ export default function PatientDashboardPage() {
   ])
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
+  const [doctors, setDoctors] = useState<any[]>([])
+  const [selectedDoctorForBooking, setSelectedDoctorForBooking] = useState<string>("")
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
         setLoading(true)
-        const [statsRes, aptsRes, prescriptionsRes] = await Promise.all([
+        const [statsRes, aptsRes, prescriptionsRes, usersRes] = await Promise.all([
           api.get(`/api/auth/stats/?period=${statsPeriod}`),
           appointmentService.getAppointments(),
-          prescriptionService.getPrescriptions()
+          prescriptionService.getPrescriptions(),
+          api.get('/api/auth/users/')
         ])
+
+        // Filter doctors
+        const allUsers = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data.results || [])
+        setDoctors(allUsers.filter((u: any) => u.role === 'doctor'))
 
         // Handle stats
         setStats(statsRes.data.map((item: any) => {
@@ -114,63 +126,124 @@ export default function PatientDashboardPage() {
   }, [statsPeriod, user])
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8 pb-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 animate-in">
         <div>
-          <h1 className="text-3xl font-bold">Bienvenue, {user?.first_name} !</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+            Bienvenue, <span className="text-primary">{user?.first_name} !</span>
+          </h1>
           <div className="flex items-center gap-4 mt-2">
-            <p className="text-muted-foreground">Accédez à votre dossier médical et gérez vos rendez-vous</p>
-            <Select value={statsPeriod} onValueChange={setStatsPeriod}>
-              <SelectTrigger className="w-[150px] h-8 text-xs">
-                <SelectValue placeholder="Période" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="daily">Aujourd'hui</SelectItem>
-                <SelectItem value="weekly">Cette semaine</SelectItem>
-                <SelectItem value="monthly">Ce mois</SelectItem>
-              </SelectContent>
-            </Select>
+            <p className="text-muted-foreground font-medium italic">Votre compagnon de santé digital personnalisé.</p>
+            <div className="flex items-center gap-2 bg-card/50 backdrop-blur-md px-3 py-1.5 rounded-xl border border-border/50">
+              <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground font-bold">Période</Label>
+              <Select value={statsPeriod} onValueChange={setStatsPeriod}>
+                <SelectTrigger className="w-[120px] h-7 border-none bg-transparent shadow-none focus:ring-0 text-xs font-bold">
+                  <SelectValue placeholder="Période" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-border/50 shadow-2xl">
+                  <SelectItem value="daily">Aujourd'hui</SelectItem>
+                  <SelectItem value="weekly">Cette semaine</SelectItem>
+                  <SelectItem value="monthly">Ce mois</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+        </div>
+        <div className="flex gap-4">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="h-12 px-6 rounded-2xl shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3 font-bold">
+                <Calendar className="h-5 w-5" />
+                Prendre rendez-vous
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl glass border-none shadow-2xl rounded-3xl overflow-y-auto max-h-[90vh]">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-bold">Prendre un nouveau rendez-vous</DialogTitle>
+              </DialogHeader>
+              <div className="py-6 space-y-6">
+                <div>
+                  <Label className="text-sm font-bold text-primary mb-3 block ml-1">Choisissez votre médecin de confiance</Label>
+                  <Select onValueChange={(v) => setSelectedDoctorForBooking(v)}>
+                    <SelectTrigger className="h-12 rounded-xl border-border/50 bg-white/50">
+                      <SelectValue placeholder="Sélectionner un médecin" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-border/50">
+                      {doctors.map((d: any) => (
+                        <SelectItem key={d.id} value={d.id.toString()}>
+                          Dr. {d.first_name} {d.last_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {selectedDoctorForBooking && (
+                  <div className="animate-in stagger-1">
+                    <AppointmentForm
+                      patientId={user?.patient_id?.toString()}
+                      doctorId={selectedDoctorForBooking}
+                      onSuccess={() => window.location.reload()}
+                    />
+                  </div>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat) => {
+        {stats.map((stat, index) => {
           const Icon = stat.icon
+          const colors = [
+            "from-blue-500/20 to-blue-600/5 text-blue-600 border-blue-200/50",
+            "from-emerald-500/20 to-emerald-600/5 text-emerald-600 border-emerald-200/50",
+            "from-purple-500/20 to-purple-600/5 text-purple-600 border-purple-200/50",
+            "from-orange-500/20 to-orange-600/5 text-orange-600 border-orange-200/50"
+          ]
+          const colorClass = colors[index % colors.length];
           return (
-            <Card key={stat.title}>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center justify-between">
+            <Card key={stat.title} className={cn("glass-card border-none bg-gradient-to-br animate-in", colorClass, "stagger-" + (index % 4 + 1))}>
+              <CardHeader className="pb-2 pt-6">
+                <CardTitle className="text-[10px] uppercase font-bold tracking-widest flex items-center justify-between opacity-80 font-black">
                   {stat.title}
-                  <Icon className={`h-4 w-4 ${stat.color}`} />
+                  <div className="p-2 rounded-lg bg-white/50 backdrop-blur-sm">
+                    <Icon className="h-4 w-4" />
+                  </div>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+              <CardContent className="pb-6">
+                <div className="text-3xl font-black tracking-tight">{stat.value}</div>
               </CardContent>
             </Card>
           )
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Mes Rendez-vous</CardTitle>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Card className="glass border-none shadow-2xl animate-in stagger-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-3 text-xl font-bold">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <Calendar className="h-5 w-5" />
+              </div>
+              Mes Prochains Rendez-vous
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {appointments.length > 0 ? appointments.map((apt) => (
-                <div key={apt.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-primary/5 hover:border-primary/20 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                      <Calendar className="h-5 w-5" />
+                <div key={apt.id} className="flex items-center justify-between p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-primary/30 transition-all hover:shadow-md group">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-primary border border-primary/10">
+                      <Calendar className="h-6 w-6" />
                     </div>
                     <div>
-                      <p className="font-semibold text-sm">{apt.doctor_name || "Médecin"}</p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {new Date(apt.date).toLocaleDateString()} à {apt.start_time.substring(0, 5)}
+                      <p className="font-bold text-foreground group-hover:text-primary transition-colors">{apt.doctor_name || "Médecin"}</p>
+                      <p className="text-xs font-semibold text-muted-foreground flex items-center gap-2 mt-1">
+                        <Clock className="h-3.5 w-3.5" />
+                        {new Date(apt.date).toLocaleDateString("fr-FR", { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} à {apt.start_time.substring(0, 5)}
                       </p>
                     </div>
                   </div>
@@ -178,48 +251,65 @@ export default function PatientDashboardPage() {
                     apt.status === 'confirmed' ? 'default' :
                       apt.status === 'pending' ? 'outline' :
                         apt.status === 'completed' ? 'secondary' : 'destructive'
-                  } className="capitalize py-0 h-5">
+                  } className="px-3 h-6 text-[10px] uppercase font-black tracking-widest rounded-lg">
                     {apt.status === 'pending' ? 'En attente' : apt.status === 'confirmed' ? 'Confirmé' : apt.status === 'completed' ? 'Terminé' : apt.status}
                   </Badge>
                 </div>
               )) : (
-                <div className="text-center py-6 text-muted-foreground">
-                  <p className="text-sm">Aucun rendez-vous prévu</p>
+                <div className="text-center py-12 flex flex-col items-center">
+                  <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+                    <Calendar className="h-8 w-8 text-muted-foreground opacity-20" />
+                  </div>
+                  <p className="text-sm font-bold text-muted-foreground">Aucun rendez-vous prévu</p>
+                  <Button variant="link" className="text-primary font-bold mt-2">Programmer maintenant</Button>
                 </div>
               )}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Dernières Ordonnances</CardTitle>
+        <Card className="glass border-none shadow-2xl animate-in stagger-3">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-3 text-xl font-bold">
+              <div className="p-2 rounded-xl bg-accent/10 text-accent">
+                <Pill className="h-5 w-5" />
+              </div>
+              Dernières Ordonnances
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {prescriptions.length > 0 ? (
                 prescriptions.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 bg-muted/30 rounded-lg border border-primary/5 hover:border-primary/20 transition-colors cursor-pointer group"
+                    className="p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-accent/30 transition-all hover:shadow-md cursor-pointer group"
                     onClick={() => setSelectedPrescription(p)}
                   >
-                    <div className="flex justify-between items-start mb-1">
-                      <div>
-                        <p className="font-semibold text-sm text-primary group-hover:underline">Ordonnance #{p.id}</p>
-                        <p className="text-[10px] text-muted-foreground">
-                          Par Dr. {p.doctor_name || "Inconnu"} le {new Date(p.created_at).toLocaleDateString()}
-                        </p>
+                    <div className="flex justify-between items-start">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-accent/10 to-accent/5 flex items-center justify-center text-accent border border-accent/10">
+                          <FileText className="h-6 w-6" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-foreground group-hover:text-accent transition-colors">Ordonnance #{p.id}</p>
+                          <p className="text-xs font-semibold text-muted-foreground mt-1">
+                            Par Dr. {p.doctor_name || "Inconnu"} · {new Date(p.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
-                      <Badge variant="outline" className="text-[10px]">
-                        {p.items?.length || 0} médicament(s)
+                      <Badge variant="outline" className="px-2 h-5 text-[10px] font-black border-accent/30 text-accent rounded-lg">
+                        {p.items?.length || 0} ITEMS
                       </Badge>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-6 text-muted-foreground">
-                  <p className="text-sm">Aucune ordonnance trouvée</p>
+                <div className="text-center py-12 flex flex-col items-center">
+                  <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+                    <Pill className="h-8 w-8 text-muted-foreground opacity-20" />
+                  </div>
+                  <p className="text-sm font-bold text-muted-foreground">Aucune ordonnance trouvée</p>
                 </div>
               )}
             </div>

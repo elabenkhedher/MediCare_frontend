@@ -94,6 +94,8 @@ export interface PaymentListItem {
     amount: number | string;
     payment_method: PaymentMethod;
     payment_method_display: string;
+    processed_by_name: string;
+    reference: string;
     created_at: string;
     is_cancelled: boolean;
 }

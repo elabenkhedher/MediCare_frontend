@@ -16,6 +16,17 @@ export interface AvailableSlotsResponse {
   message?: string
 }
 
+export interface SmartSuggestionsResponse {
+  doctor_id: string
+  suggestions: {
+    date: string
+    start_time: string
+    end_time: string
+    is_emergency: boolean
+  }[]
+  count: number
+}
+
 export interface RescheduleData {
   date: string
   start_time: string
@@ -60,6 +71,16 @@ export const appointmentService = {
     return response.data
   },
 
+  async getSmartSuggestions(doctorId: number, priority: string = 'normal'): Promise<SmartSuggestionsResponse> {
+    const response = await api.get<SmartSuggestionsResponse>("/api/appointments/smart-suggestions/", {
+      params: {
+        doctor_id: doctorId,
+        priority: priority
+      }
+    })
+    return response.data
+  },
+
   async rescheduleAppointment(id: string, data: RescheduleData): Promise<Appointment> {
     const response = await api.post<Appointment>(`/api/appointments/${id}/reschedule/`, data)
     return response.data
@@ -79,6 +100,10 @@ export const appointmentService = {
     })
     const data = response.data
     return Array.isArray(data) ? data : data.results || []
+  },
+
+  async reportDelay(minutes: number): Promise<void> {
+    await api.post("/api/appointments/report-delay/", { delay_minutes: minutes })
   }
 }
 

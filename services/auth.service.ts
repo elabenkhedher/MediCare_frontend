@@ -33,4 +33,14 @@ export const authService = {
     const data = response.data as any;
     return Array.isArray(data) ? data : data.results || [];
   },
+
+  async requestPasswordReset(email: string): Promise<{ message: string }> {
+    const response = await api.post("/api/auth/password-reset/", { email })
+    return response.data
+  },
+
+  async confirmPasswordReset(uid: string, token: string, password: string): Promise<{ message: string }> {
+    const response = await api.post("/api/auth/password-reset-confirm/", { uid, token, password })
+    return response.data
+  },
 }

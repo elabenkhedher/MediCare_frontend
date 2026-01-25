@@ -30,8 +30,10 @@ import {
     AlertTriangle,
     ArrowUp,
     ArrowDown,
-    Save
+    Save,
+    ArrowLeft
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { stockService, supplierService } from '@/services/finance.service';
 import type { Stock, StockType, StockMovementType, SupplierListItem } from '@/types/finance.types';
 
@@ -186,65 +188,85 @@ export default function StockPage() {
     }
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="space-y-10 pb-16">
             {/* Header */}
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                    <Package className="h-7 w-7 text-green-500" />
-                    Gestion du Stock
-                </h1>
-                <Button onClick={handleOpenNewStock}>
-                    <Plus className="mr-2 h-4 w-4" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 animate-in">
+                <div className="flex items-center gap-6">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => window.history.back()}
+                        className="h-12 w-12 rounded-2xl hover:bg-primary/10 transition-all active:scale-90"
+                    >
+                        <ArrowLeft className="h-7 w-7" />
+                    </Button>
+                    <div>
+                        <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
+                            Gestion du <span className="text-primary">Stock</span>
+                        </h1>
+                        <p className="text-muted-foreground font-medium italic mt-1">Inventaire médical, réapprovisionnement et traçabilité.</p>
+                    </div>
+                </div>
+                <Button
+                    onClick={handleOpenNewStock}
+                    className="h-14 px-8 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3 font-black text-sm uppercase tracking-widest"
+                >
+                    <Plus className="h-5 w-5" />
                     Nouvel Article
                 </Button>
             </div>
 
             {/* Alert Card */}
             {lowStockCount > 0 && (
-                <Card className="bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
-                    <CardContent className="flex flex-row items-center gap-3 pt-6">
-                        <AlertTriangle className="h-6 w-6 text-amber-500" />
-                        <div>
-                            <p className="font-semibold text-amber-700 dark:text-amber-300">
-                                {lowStockCount} article(s) en stock faible
-                            </p>
-                            <p className="text-sm text-amber-600 dark:text-amber-400">
-                                Ces articles nécessitent un réapprovisionnement
-                            </p>
-                        </div>
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            className="ml-auto"
-                            onClick={() => setShowLowStock(!showLowStock)}
-                        >
-                            {showLowStock ? 'Voir tout' : 'Afficher uniquement'}
-                        </Button>
-                    </CardContent>
-                </Card>
+                <div className="relative group animate-in slide-in-from-top-4">
+                    <div className="absolute inset-0 bg-amber-400 blur-2xl opacity-10 rounded-3xl" />
+                    <Card className="relative glass border-none shadow-xl bg-amber-50/50 dark:bg-amber-950/20 rounded-[2rem] overflow-hidden">
+                        <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500" />
+                        <CardContent className="flex flex-col md:flex-row items-center gap-6 p-8">
+                            <div className="h-14 w-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shadow-inner">
+                                <AlertTriangle className="h-7 w-7" />
+                            </div>
+                            <div className="flex-1 text-center md:text-left">
+                                <p className="text-xl font-black text-amber-900 dark:text-amber-100 uppercase tracking-tighter">
+                                    {lowStockCount} Alerte{lowStockCount > 1 ? 's' : ''} de Stock Critique
+                                </p>
+                                <p className="text-sm font-bold text-amber-700/70 dark:text-amber-400/70 italic">
+                                    Plusieurs articles ont franchi le seuil d'alerte configuré.
+                                </p>
+                            </div>
+                            <Button
+                                size="lg"
+                                className="rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black uppercase tracking-widest text-[10px] h-11 px-8 shadow-lg shadow-amber-500/20"
+                                onClick={() => setShowLowStock(!showLowStock)}
+                            >
+                                {showLowStock ? 'Voir Tout' : 'Filtrer les Alertes'}
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
             )}
 
             {/* Filters */}
-            <Card>
-                <CardContent className="pt-6">
-                    <div className="flex flex-col md:flex-row gap-4">
+            <Card className="glass border-none shadow-2xl rounded-3xl animate-in delay-200">
+                <CardContent className="p-8">
+                    <div className="flex flex-col md:flex-row gap-6">
                         <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/60" />
                             <Input
-                                className="pl-10"
-                                placeholder="Rechercher un article..."
+                                className="pl-12 h-14 rounded-2xl bg-white/50 border-border/50 shadow-inner font-medium text-lg focus:bg-white transition-all"
+                                placeholder="Chercher une référence ou une molécule..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
                         <Select value={typeFilter} onValueChange={setTypeFilter}>
-                            <SelectTrigger className="w-full md:w-48">
-                                <SelectValue placeholder="Type" />
+                            <SelectTrigger className="w-full md:w-64 h-14 rounded-2xl bg-white/50 border-border/50 font-black uppercase tracking-widest text-[10px]">
+                                <SelectValue placeholder="Catégorie" />
                             </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tous les types</SelectItem>
+                            <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                <SelectItem value="all" className="rounded-lg">Toutes les catégories</SelectItem>
                                 {stockTypes.map((type) => (
-                                    <SelectItem key={type.key} value={type.key}>{type.label}</SelectItem>
+                                    <SelectItem key={type.key} value={type.key} className="rounded-lg">{type.label}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
@@ -253,7 +275,7 @@ export default function StockPage() {
             </Card>
 
             {/* Stock Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in delay-300">
                 {filteredStock.map((item) => {
                     const stockLevel = item.alert_threshold > 0
                         ? Math.min((item.quantity / item.alert_threshold) * 100, 100)
@@ -262,52 +284,76 @@ export default function StockPage() {
                     return (
                         <Card
                             key={item.id}
-                            className={item.is_low_stock ? 'border-2 border-amber-500' : ''}
+                            className={cn(
+                                "glass border-none shadow-xl rounded-[2.5rem] overflow-hidden transition-all hover:shadow-2xl hover:bg-white/80 hover:-translate-y-1 group",
+                                item.is_low_stock && "ring-2 ring-amber-500/50 shadow-amber-500/10"
+                            )}
                         >
-                            <CardContent className="pt-6 space-y-3">
+                            <CardContent className="p-8 space-y-6">
                                 <div className="flex justify-between items-start">
-                                    <div>
-                                        <h3 className="font-semibold flex items-center gap-2">
+                                    <div className="space-y-1.5">
+                                        <h3 className="text-xl font-black text-foreground flex items-center gap-2 tracking-tight group-hover:text-primary transition-colors">
                                             {item.name}
-                                            {item.is_low_stock && (
-                                                <AlertTriangle className="h-4 w-4 text-amber-500" />
-                                            )}
                                         </h3>
-                                        <Badge variant="outline" className="mt-1">
+                                        <Badge className="bg-primary/10 text-primary border-none text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-lg">
                                             {item.type_display}
                                         </Badge>
                                     </div>
-                                    <p className="text-xl font-bold">
-                                        {item.quantity} <span className="text-sm font-normal text-muted-foreground">{item.unit}</span>
-                                    </p>
+                                    <div className="text-right">
+                                        <p className="text-3xl font-black tabular-nums group-hover:scale-110 transition-transform origin-right">
+                                            {item.quantity}
+                                        </p>
+                                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60">
+                                            {item.unit}
+                                        </p>
+                                    </div>
                                 </div>
 
-                                <Progress
-                                    value={stockLevel}
-                                    className={`h-2 ${item.is_low_stock ? '[&>div]:bg-amber-500' : '[&>div]:bg-green-500'}`}
-                                />
-                                <div className="flex justify-between text-xs text-muted-foreground">
-                                    <span>Seuil: {item.alert_threshold}</span>
-                                    <span>Valeur: {formatCurrency(item.total_value)}</span>
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-end px-1">
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 italic">Niveau de réserve</span>
+                                        <span className={cn(
+                                            "text-[10px] font-black uppercase tracking-widest",
+                                            item.is_low_stock ? "text-amber-600" : "text-emerald-600"
+                                        )}>
+                                            {item.quantity} / {item.alert_threshold}
+                                        </span>
+                                    </div>
+                                    <Progress
+                                        value={stockLevel}
+                                        className={cn(
+                                            "h-3 rounded-full bg-muted/30 overflow-hidden",
+                                            item.is_low_stock ? "[&>div]:bg-amber-500" : "[&>div]:bg-primary"
+                                        )}
+                                    />
                                 </div>
 
-                                <div className="flex gap-2 pt-2 border-t">
+                                <div className="grid grid-cols-2 gap-4 py-4 border-y border-border/10">
+                                    <div>
+                                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-1 italic">Valeur Totale</p>
+                                        <p className="font-bold text-sm tabular-nums">{formatCurrency(item.total_value)}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-1 italic">Seuil Alerte</p>
+                                        <p className="font-bold text-sm tabular-nums text-rose-500">{item.alert_threshold} {item.unit}</p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
                                     <Button
-                                        size="sm"
                                         variant="outline"
-                                        className="flex-1"
+                                        className="h-12 rounded-2xl border-emerald-100 bg-emerald-50/50 text-emerald-700 font-black uppercase tracking-widest text-[9px] gap-2 transition-all hover:bg-emerald-500 hover:text-white active:scale-95"
                                         onClick={() => handleOpenMovement(item, 'in')}
                                     >
-                                        <ArrowUp className="h-4 w-4 mr-1 text-green-500" />
+                                        <ArrowUp className="h-4 w-4" />
                                         Entrée
                                     </Button>
                                     <Button
-                                        size="sm"
                                         variant="outline"
-                                        className="flex-1"
+                                        className="h-12 rounded-2xl border-rose-100 bg-rose-50/50 text-rose-700 font-black uppercase tracking-widest text-[9px] gap-2 transition-all hover:bg-rose-500 hover:text-white active:scale-95"
                                         onClick={() => handleOpenMovement(item, 'out')}
                                     >
-                                        <ArrowDown className="h-4 w-4 mr-1 text-red-500" />
+                                        <ArrowDown className="h-4 w-4" />
                                         Sortie
                                     </Button>
                                 </div>
@@ -315,6 +361,13 @@ export default function StockPage() {
                         </Card>
                     );
                 })}
+
+                {filteredStock.length === 0 && (
+                    <div className="col-span-full py-32 text-center text-muted-foreground italic border-2 border-dashed border-border/20 rounded-[2.5rem] bg-muted/5">
+                        <Package className="h-16 w-16 mx-auto mb-4 opacity-5" />
+                        <p className="font-bold">Aucune ressource répertoriée dans cette catégorie.</p>
+                    </div>
+                )}
             </div>
 
             {filteredStock.length === 0 && (
@@ -397,39 +450,45 @@ export default function StockPage() {
 
             {/* New Stock Modal */}
             <Dialog open={isNewOpen} onOpenChange={setIsNewOpen}>
-                <DialogContent className="max-w-lg">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <Package className="h-5 w-5 text-green-500" />
-                            Nouvel Article
-                        </DialogTitle>
-                        <DialogDescription>
-                            Ajouter un nouveau article au stock
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-                        <div className="space-y-2">
-                            <Label>Nom *</Label>
+                <DialogContent className="max-w-2xl glass border-none shadow-2xl rounded-[2.5rem] p-0 overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+                    <div className="bg-gradient-to-br from-primary/10 via-transparent to-transparent p-10 pb-6 border-b border-border/10">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-4 text-3xl font-black text-foreground tracking-tighter">
+                                <div className="h-14 w-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-inner">
+                                    <Package className="h-7 w-7" />
+                                </div>
+                                Référencement Article
+                            </DialogTitle>
+                            <DialogDescription className="text-muted-foreground font-medium italic text-base mt-2">
+                                Ajout d'une nouvelle ressource médicale ou consommable à l'inventaire.
+                            </DialogDescription>
+                        </DialogHeader>
+                    </div>
+
+                    <div className="p-10 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                        <div className="space-y-3">
+                            <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Désignation de l'Article *</Label>
                             <Input
-                                placeholder="Nom de l'article"
+                                className="h-14 rounded-2xl bg-muted/30 border-border/50 focus:bg-white transition-all font-bold text-lg px-6"
+                                placeholder="Nom du produit ou matériel..."
                                 value={newStockData.name}
                                 onChange={(e) => setNewStockData({ ...newStockData, name: e.target.value })}
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label>Type *</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Catégorie de Ressource *</Label>
                                 <Select
                                     value={newStockData.type}
                                     onValueChange={(v) => setNewStockData({ ...newStockData, type: v as StockType })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-border/50 font-black uppercase tracking-widest text-[10px] px-6">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="rounded-2xl border-none shadow-2xl">
                                         {stockTypes.map((type) => (
-                                            <SelectItem key={type.key} value={type.key}>
+                                            <SelectItem key={type.key} value={type.key} className="rounded-xl font-bold">
                                                 {type.label}
                                             </SelectItem>
                                         ))}
@@ -437,31 +496,34 @@ export default function StockPage() {
                                 </Select>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label>Unité</Label>
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Unité de Mesure</Label>
                                 <Input
-                                    placeholder="ex: boîte, pièce, ml"
+                                    className="h-14 rounded-2xl bg-muted/30 border-border/50 focus:bg-white transition-all font-bold text-lg px-6"
+                                    placeholder="ex: Boîte, ML, Pièce..."
                                     value={newStockData.unit}
                                     onChange={(e) => setNewStockData({ ...newStockData, unit: e.target.value })}
                                 />
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label>Quantité initiale</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Quantité Initiale</Label>
                                 <Input
                                     type="number"
+                                    className="h-14 rounded-2xl bg-muted/30 border-border/50 focus:bg-white transition-all font-black text-lg px-6"
                                     min="0"
                                     value={newStockData.quantity}
                                     onChange={(e) => setNewStockData({ ...newStockData, quantity: parseInt(e.target.value) || 0 })}
                                 />
                             </div>
 
-                            <div className="space-y-2">
-                                <Label>Seuil d'alerte</Label>
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Seuil d'Alerte Critique</Label>
                                 <Input
                                     type="number"
+                                    className="h-14 rounded-2xl bg-muted/30 border-border/50 focus:bg-white transition-all font-black text-lg px-6 text-rose-500"
                                     min="0"
                                     value={newStockData.alert_threshold}
                                     onChange={(e) => setNewStockData({ ...newStockData, alert_threshold: parseInt(e.target.value) || 0 })}
@@ -469,35 +531,35 @@ export default function StockPage() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label>Prix unitaire *</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Prix Unitaire (Achat) *</Label>
                                 <div className="relative">
                                     <Input
                                         type="number"
                                         step="0.01"
-                                        min="0"
+                                        className="h-14 rounded-2xl bg-muted/30 border-border/50 focus:bg-white transition-all font-black text-lg px-6 pr-12"
                                         placeholder="0.00"
                                         value={newStockData.unit_price}
                                         onChange={(e) => setNewStockData({ ...newStockData, unit_price: e.target.value })}
                                     />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">DT</span>
+                                    <span className="absolute right-6 top-1/2 -translate-y-1/2 font-black text-muted-foreground/40 text-xs">DT</span>
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label>Fournisseur</Label>
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Source / Fournisseur</Label>
                                 <Select
                                     value={newStockData.supplier ? String(newStockData.supplier) : 'none'}
                                     onValueChange={(v) => setNewStockData({ ...newStockData, supplier: v !== 'none' ? parseInt(v) : undefined })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-border/50 font-black uppercase tracking-widest text-[10px] px-6">
                                         <SelectValue placeholder="Sélectionner" />
                                     </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">Aucun</SelectItem>
+                                    <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                        <SelectItem value="none" className="rounded-xl font-bold">Aucun fournisseur</SelectItem>
                                         {suppliers.map((sup) => (
-                                            <SelectItem key={sup.id} value={String(sup.id)}>
+                                            <SelectItem key={sup.id} value={String(sup.id)} className="rounded-xl font-bold">
                                                 {sup.name}
                                             </SelectItem>
                                         ))}
@@ -506,27 +568,33 @@ export default function StockPage() {
                             </div>
                         </div>
 
-                        <div className="space-y-2">
-                            <Label>Date d'expiration (optionnel)</Label>
+                        <div className="space-y-3">
+                            <Label className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground/70 ml-1">Date d'Expiration (Péremption)</Label>
                             <Input
                                 type="date"
+                                className="h-14 rounded-2xl bg-muted/30 border-border/50 focus:bg-white transition-all font-bold px-6"
                                 value={newStockData.expiration_date}
                                 onChange={(e) => setNewStockData({ ...newStockData, expiration_date: e.target.value })}
                             />
                         </div>
                     </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsNewOpen(false)}>
+
+                    <div className="p-10 bg-muted/20 border-t border-border/10 flex gap-4">
+                        <Button
+                            variant="ghost"
+                            onClick={() => setIsNewOpen(false)}
+                            className="h-14 flex-1 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-white transition-all"
+                        >
                             Annuler
                         </Button>
                         <Button
                             onClick={handleSubmitNewStock}
                             disabled={!newStockData.name || !newStockData.unit_price || submitting}
+                            className="h-14 flex-[2] rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 font-black uppercase tracking-widest text-xs"
                         >
-                            <Save className="h-4 w-4 mr-2" />
-                            {submitting ? 'Enregistrement...' : 'Enregistrer'}
+                            {submitting ? 'Traitement...' : 'Enregistrer l\'Article'}
                         </Button>
-                    </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>
