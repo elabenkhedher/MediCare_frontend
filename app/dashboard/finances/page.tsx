@@ -161,7 +161,7 @@ export default function FinancesDashboardPage() {
                     className="h-12 px-6 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3 font-bold"
                 >
                     <FileText className="h-5 w-5" />
-                    Consulter les Factures
+                    Consulter les Reçus
                 </Button>
             </div>
 
@@ -220,7 +220,7 @@ export default function FinancesDashboardPage() {
                             </div>
                             <div className="flex items-center gap-2 mt-2">
                                 <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none px-2 h-5 text-[9px] font-black uppercase tracking-widest rounded-lg">
-                                    {stats?.pending_invoice_count || 0} Factures
+                                    {stats?.pending_invoice_count || 0} Reçus
                                 </Badge>
                             </div>
                         </div>
@@ -496,7 +496,7 @@ export default function FinancesDashboardPage() {
                 <CardContent>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                         {[
-                            { label: 'Factures', icon: FileText, color: 'text-primary', path: '/dashboard/finances/invoices' },
+                            { label: 'Reçus Paiement', icon: FileText, color: 'text-primary', path: '/dashboard/finances/invoices' },
                             { label: 'Dépenses', icon: TrendingDown, color: 'text-rose-600', path: '/dashboard/finances/expenses' },
                             { label: 'Stock', icon: Package, color: 'text-emerald-600', path: '/dashboard/finances/stock' },
                             { label: 'Fournisseurs', icon: Users, color: 'text-blue-600', path: '/dashboard/finances/suppliers' }

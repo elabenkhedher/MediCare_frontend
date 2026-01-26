@@ -247,7 +247,7 @@ export default function InvoicesPage() {
                     </Button>
                     <div>
                         <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
-                            Gestion des <span className="text-primary">Factures</span>
+                            Gestion des <span className="text-primary">Reçus Paiement</span>
                         </h1>
                         <p className="text-muted-foreground font-medium italic mt-1">Audit financier et suivi des encaissements patients.</p>
                     </div>
@@ -257,7 +257,7 @@ export default function InvoicesPage() {
                     className="h-14 px-8 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3 font-black text-sm uppercase tracking-widest"
                 >
                     <Plus className="h-5 w-5" />
-                    Nouvelle Facture
+                    Nouveau Reçu
                 </Button>
             </div>
 
@@ -269,7 +269,7 @@ export default function InvoicesPage() {
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground/60" />
                             <Input
                                 className="pl-12 h-14 rounded-2xl bg-white/50 border-border/50 shadow-inner font-medium text-lg focus:bg-white transition-all"
-                                placeholder="Rechercher une facture (Réf, Patient, Docteur)..."
+                                placeholder="Rechercher un reçu (Réf, Patient, Docteur)..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
@@ -406,7 +406,7 @@ export default function InvoicesPage() {
                             Enregistrer un Paiement
                         </DialogTitle>
                         <DialogDescription>
-                            Enregistrez le paiement pour cette facture
+                            Enregistrez le paiement pour ce reçu
                         </DialogDescription>
                     </DialogHeader>
                     {selectedInvoice && (
@@ -414,7 +414,7 @@ export default function InvoicesPage() {
                             {/* Invoice Info */}
                             <div className="p-4 bg-muted rounded-lg space-y-2">
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Facture:</span>
+                                    <span className="text-muted-foreground">Reçu:</span>
                                     <span className="font-medium">{selectedInvoice.invoice_number}</span>
                                 </div>
                                 <div className="flex justify-between">
@@ -507,10 +507,10 @@ export default function InvoicesPage() {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Plus className="h-5 w-5" />
-                            Nouvelle Facture
+                            Nouveau Reçu Paiement
                         </DialogTitle>
                         <DialogDescription>
-                            Créer une nouvelle facture manuellement
+                            Créer un nouveau reçu manuellement
                         </DialogDescription>
                     </DialogHeader>
 
@@ -579,7 +579,7 @@ export default function InvoicesPage() {
                         <div className="space-y-2">
                             <Label>Description</Label>
                             <Textarea
-                                placeholder="Description de la facture..."
+                                placeholder="Description du reçu..."
                                 value={createFormData.description}
                                 onChange={(e) => setCreateFormData({ ...createFormData, description: e.target.value })}
                                 rows={3}
@@ -599,7 +599,7 @@ export default function InvoicesPage() {
                             Annuler
                         </Button>
                         <Button onClick={handleSubmitCreate} disabled={submitting}>
-                            {submitting ? 'Création...' : 'Créer la facture'}
+                            {submitting ? 'Création...' : 'Créer le reçu'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -124,7 +124,7 @@ export default function InvoiceDetailPage() {
                         <div className="text-center py-8">
                             <XCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
                             <h3 className="text-lg font-semibold mb-2">Erreur de chargement</h3>
-                            <p className="text-muted-foreground">{error || 'Facture introuvable'}</p>
+                            <p className="text-muted-foreground">{error || 'Reçu introuvable'}</p>
                         </div>
                     </CardContent>
                 </Card>
@@ -147,7 +147,7 @@ export default function InvoiceDetailPage() {
                     </Button>
                     <div>
                         <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
-                            Facture <span className="text-primary">{invoice.invoice_number}</span>
+                            Reçu <span className="text-primary">{invoice.invoice_number}</span>
                         </h1>
                         <p className="text-muted-foreground font-medium italic mt-1">Consultation détaillée du flux financier.</p>
                     </div>
@@ -279,7 +279,7 @@ export default function InvoiceDetailPage() {
                     {payments.length === 0 ? (
                         <div className="py-24 text-center text-muted-foreground italic font-medium">
                             <CreditCard className="h-12 w-12 mx-auto mb-4 opacity-5" />
-                            Aucun versement enregistré pour cette facture.
+                            Aucun versement enregistré pour ce reçu.
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
