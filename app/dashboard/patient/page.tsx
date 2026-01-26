@@ -22,6 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function PatientDashboardPage() {
   const { user } = useCurrentUser()
@@ -194,31 +195,43 @@ export default function PatientDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, index) => {
-          const Icon = stat.icon
-          const colors = [
-            "from-blue-500/20 to-blue-600/5 text-blue-600 border-blue-200/50",
-            "from-emerald-500/20 to-emerald-600/5 text-emerald-600 border-emerald-200/50",
-            "from-purple-500/20 to-purple-600/5 text-purple-600 border-purple-200/50",
-            "from-orange-500/20 to-orange-600/5 text-orange-600 border-orange-200/50"
-          ]
-          const colorClass = colors[index % colors.length];
-          return (
-            <Card key={stat.title} className={cn("glass-card border-none bg-gradient-to-br animate-in", colorClass, "stagger-" + (index % 4 + 1))}>
-              <CardHeader className="pb-2 pt-6">
-                <CardTitle className="text-[10px] uppercase font-bold tracking-widest flex items-center justify-between opacity-80 font-black">
-                  {stat.title}
-                  <div className="p-2 rounded-lg bg-white/50 backdrop-blur-sm">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pb-6">
-                <div className="text-3xl font-black tracking-tight">{stat.value}</div>
-              </CardContent>
+        {loading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="glass-card border-none bg-card p-6 rounded-[2rem]">
+              <div className="flex justify-between items-center mb-4">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-8 w-8 rounded-lg" />
+              </div>
+              <Skeleton className="h-8 w-16" />
             </Card>
-          )
-        })}
+          ))
+        ) : (
+          stats.map((stat, index) => {
+            const Icon = stat.icon
+            const colors = [
+              "from-blue-500/20 to-blue-600/5 text-blue-600 border-blue-200/50",
+              "from-emerald-500/20 to-emerald-600/5 text-emerald-600 border-emerald-200/50",
+              "from-purple-500/20 to-purple-600/5 text-purple-600 border-purple-200/50",
+              "from-orange-500/20 to-orange-600/5 text-orange-600 border-orange-200/50"
+            ]
+            const colorClass = colors[index % colors.length];
+            return (
+              <Card key={stat.title} className={cn("glass-card border-none bg-gradient-to-br animate-in", colorClass, "stagger-" + (index % 4 + 1))}>
+                <CardHeader className="pb-2 pt-6">
+                  <CardTitle className="text-[10px] uppercase font-bold tracking-widest flex items-center justify-between opacity-80 font-black">
+                    {stat.title}
+                    <div className="p-2 rounded-lg bg-white/50 backdrop-blur-sm">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pb-6">
+                  <div className="text-3xl font-black tracking-tight">{stat.value}</div>
+                </CardContent>
+              </Card>
+            )
+          })
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -233,7 +246,20 @@ export default function PatientDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {appointments.length > 0 ? appointments.map((apt) => (
+              {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50">
+                    <div className="flex items-center gap-4">
+                      <Skeleton className="h-12 w-12 rounded-xl" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-48" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-6 w-20 rounded-lg" />
+                  </div>
+                ))
+              ) : appointments.length > 0 ? appointments.map((apt) => (
                 <div key={apt.id} className="flex items-center justify-between p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-primary/30 transition-all hover:shadow-md group">
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-primary border border-primary/10">
@@ -278,7 +304,20 @@ export default function PatientDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {prescriptions.length > 0 ? (
+              {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50 flex justify-between items-start">
+                    <div className="flex items-center gap-4">
+                      <Skeleton className="h-12 w-12 rounded-xl" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-48" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-5 w-16 rounded-lg" />
+                  </div>
+                ))
+              ) : prescriptions.length > 0 ? (
                 prescriptions.map((p) => (
                   <div
                     key={p.id}

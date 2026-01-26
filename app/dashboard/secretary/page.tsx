@@ -23,7 +23,7 @@ interface Appointment {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UserPlus, User, Plus, HeartPulse } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
@@ -878,6 +878,9 @@ export default function SecretaryDashboardPage() {
               <Phone className="h-6 w-6 text-primary" />
               Appels du jour
             </DialogTitle>
+            <DialogDescription className="font-medium italic text-xs">
+              L'appel sera effectué via l'application WhatsApp.
+            </DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
             {appointments.filter(a => (a as any).date === selectedDate).length > 0 ? (
@@ -887,10 +890,10 @@ export default function SecretaryDashboardPage() {
                     <p className="font-bold">{appt.patient_name}</p>
                     <p className="text-xs font-semibold text-muted-foreground">{appt.appointment_time}</p>
                   </div>
-                  <Button size="sm" className="rounded-xl gap-2 font-bold" asChild>
-                    <a href={`tel:${appt.patient_phone}`}>
-                      <Phone className="h-3.5 w-3.5" />
-                      Appeler
+                  <Button size="sm" variant="outline" className="rounded-xl gap-2 font-bold border-emerald-200 text-emerald-700 hover:bg-emerald-50" asChild>
+                    <a href={`https://wa.me/${appt.patient_phone?.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
+                      <Plus className="h-3.5 w-3.5" />
+                      WhatsApp
                     </a>
                   </Button>
                 </div>

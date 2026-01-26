@@ -8,6 +8,7 @@ import { PrescriptionActions } from "@/components/prescriptions/PrescriptionActi
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Loader2, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function PrescriptionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useCurrentUser()
@@ -35,8 +36,26 @@ export default function PrescriptionDetailPage({ params }: { params: Promise<{ i
 
   if (loading) {
     return (
-      <div className="flex justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-primary/30" />
+      <div className="space-y-10 pb-16">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 animate-in">
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-10 w-10 rounded-xl" />
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-[250px]" />
+              <Skeleton className="h-4 w-[200px]" />
+            </div>
+          </div>
+        </div>
+        <div className="glass border-none shadow-2xl p-8 rounded-[2.5rem] space-y-8">
+          <div className="flex justify-end gap-4">
+            <Skeleton className="h-12 w-32 rounded-2xl" />
+            <Skeleton className="h-12 w-32 rounded-2xl" />
+            <Skeleton className="h-12 w-32 rounded-2xl" />
+          </div>
+          <div className="flex justify-center py-20">
+            <Skeleton className="h-[600px] w-full max-w-[800px] rounded-3xl" />
+          </div>
+        </div>
       </div>
     )
   }

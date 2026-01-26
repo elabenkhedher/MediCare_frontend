@@ -12,6 +12,7 @@ import { PrescriptionForm } from "./PrescriptionForm"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { cn } from "@/lib/utils"
 import { Pill } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface PrescriptionHistoryProps {
     patientId: string
@@ -44,8 +45,33 @@ export function PrescriptionHistory({ patientId }: PrescriptionHistoryProps) {
 
     if (loading) {
         return (
-            <div className="flex justify-center p-8">
-                <Loader2 className="h-8 w-8 animate-spin text-primary/30" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in">
+                {Array.from({ length: 3 }).map((_, i) => (
+                    <Card key={i} className="glass border-none shadow-xl rounded-[2rem] p-6 space-y-6">
+                        <div className="flex justify-between items-start">
+                            <Skeleton className="h-12 w-12 rounded-2xl" />
+                            <div className="text-right space-y-2">
+                                <Skeleton className="h-2 w-12 ml-auto" />
+                                <Skeleton className="h-4 w-16 ml-auto rounded-lg" />
+                            </div>
+                        </div>
+                        <div className="space-y-4">
+                            <Skeleton className="h-3 w-32" />
+                            <div className="space-y-2">
+                                <Skeleton className="h-2 w-16" />
+                                <Skeleton className="h-4 w-40" />
+                            </div>
+                            <div className="space-y-2">
+                                <Skeleton className="h-2 w-20" />
+                                <div className="flex gap-2">
+                                    <Skeleton className="h-4 w-20" />
+                                    <Skeleton className="h-4 w-20" />
+                                </div>
+                            </div>
+                        </div>
+                        <Skeleton className="h-11 w-full rounded-xl" />
+                    </Card>
+                ))}
             </div>
         )
     }
