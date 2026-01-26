@@ -184,6 +184,7 @@ export interface Prescription {
   patient_name?: string
   doctor: string
   doctor_name?: string
+  doctor_specialty?: string
   items: PrescriptionItem[]
   notes: string
   is_finalized: boolean

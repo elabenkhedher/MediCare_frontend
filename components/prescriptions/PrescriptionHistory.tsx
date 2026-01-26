@@ -105,7 +105,10 @@ export function PrescriptionHistory({ patientId }: PrescriptionHistoryProps) {
                             <Button
                                 variant="outline"
                                 className="w-full h-11 rounded-xl gap-3 border-border/50 bg-white/50 font-black uppercase tracking-widest text-[9px] transition-all hover:bg-primary hover:text-white hover:border-primary active:scale-95 shadow-lg shadow-black/5"
-                                onClick={() => setSelectedViewPrescription(p)}
+                                onClick={() => {
+                                    const prescriptionId = p.id;
+                                    window.location.href = `/prescriptions/${prescriptionId}`;
+                                }}
                             >
                                 <Printer className="h-4 w-4" />
                                 Voir / Imprimer
@@ -125,7 +128,7 @@ export function PrescriptionHistory({ patientId }: PrescriptionHistoryProps) {
                     <div className="bg-gradient-to-br from-primary/10 to-transparent p-8 pb-4">
                         <DialogHeader>
                             <DialogTitle className="text-2xl font-black">
-                                {isEditingPrescription ? `Édition Prescription #${selectedViewPrescription?.id}` : `Consultation Ordonnance #${selectedViewPrescription?.id}`}
+                                {isEditingPrescription ? `Édition Prescription - ${selectedViewPrescription?.patient_name}` : `Consultation Ordonnance - ${selectedViewPrescription?.patient_name}`}
                             </DialogTitle>
                         </DialogHeader>
                     </div>

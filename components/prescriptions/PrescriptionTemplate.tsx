@@ -40,7 +40,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
             if (prescription.items.some(item => item.renewable)) {
                 return "Ordonnance Renouvelable";
             }
-            return "Ordonnance Simple";
+            return "Ordonnance";
         }
 
         return (
@@ -51,7 +51,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                     backgroundColor: "#ffffff",
                     color: "#1a202c",
                     padding: "40px 50px",
-                    minHeight: "297mm",
+                    minHeight: "594mm",
                     fontFamily: "'Segoe UI', 'Roboto', sans-serif",
                     position: "relative",
                     boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
@@ -131,7 +131,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                         margin: "4px 0 0 0",
                                         fontWeight: "500"
                                     }}>
-                                        Cabinet de Médecine Générale
+                                        Cabinet de Médecine 
                                     </p>
                                 </div>
                             </div>
@@ -179,10 +179,6 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                             <Mail size={14} style={{ color: "#4a5568" }} />
                             <span style={{ color: "#4a5568" }}>{displayCabinet.email}</span>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <Globe size={14} style={{ color: "#4a5568" }} />
-                            <span style={{ color: "#4a5568" }}>www.cabinetmedical.fr</span>
                         </div>
                     </div>
                 </div>
@@ -300,14 +296,14 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                     color: "#2c5282",
                                     margin: 0
                                 }}>
-                                    Dr. {doctor?.first_name} {doctor?.last_name || ""}
+                                    {prescription.doctor_name || "Dr. Médecin"}
                                 </p>
                                 <p style={{
                                     fontSize: "14px",
                                     color: "#4a5568",
                                     margin: "4px 0 0 0"
                                 }}>
-                                    {doctor?.specialty_name || "Médecin Généraliste"}
+                                    {prescription.doctor_specialty || "Médecin Généraliste"}
                                 </p>
                             </div>
                             <div>
@@ -673,14 +669,14 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                             color: "#2c5282",
                             margin: "8px 0 4px 0"
                         }}>
-                            Dr. {doctor?.first_name || ""} {doctor?.last_name || ""}
+                            {prescription.doctor_name || "Dr. Médecin"}
                         </p>
                         <p style={{
                             fontSize: "12px",
                             color: "#718096",
                             margin: "0 0 4px 0"
                         }}>
-                            {doctor?.specialty_name || "Médecin Généraliste"}
+                            {prescription.doctor_specialty || "Médecin Généraliste"}
                         </p>
                         <p style={{
                             fontSize: "10px",

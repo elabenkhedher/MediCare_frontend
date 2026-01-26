@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, Calendar, Stethoscope, Pill, Activity, Plus, Keyboard } from "lucide-react"
@@ -31,6 +32,7 @@ import { DelayDialog } from "@/components/doctor/DelayDialog"
 
 export default function DoctorDashboardPage() {
   const { user } = useCurrentUser()
+  const router = useRouter()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [recentActivity, setRecentActivity] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -371,14 +373,13 @@ export default function DoctorDashboardPage() {
                           variant="ghost"
                           size="sm"
                           className="h-9 px-4 rounded-xl bg-primary/5 hover:bg-primary hover:text-white text-primary transition-all font-black text-[9px] uppercase tracking-widest shadow-sm"
-                          onClick={async () => {
+                          onClick={() => {
                             const id = activity.id.replace('p-', '')
-                            const p = await prescriptionService.getPrescription(id)
-                            setSelectedViewPrescription(p)
+                            router.push(`/prescriptions/${id}`)
                           }}
                         >
                           <Pill className="h-3 w-3 mr-2" />
-                          Archives
+                          voir
                         </Button>
                       )}
                     </div>
@@ -404,7 +405,7 @@ export default function DoctorDashboardPage() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {isEditingPrescription ? `Modifier l'ordonnance #${selectedViewPrescription?.id}` : `Ordonnance #${selectedViewPrescription?.id}`}
+              {isEditingPrescription ? `Modifier l'ordonnance - ${selectedViewPrescription?.patient_name}` : `Ordonnance - ${selectedViewPrescription?.patient_name}`}
             </DialogTitle>
           </DialogHeader>
           {selectedViewPrescription && (

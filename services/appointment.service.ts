@@ -104,6 +104,42 @@ export const appointmentService = {
 
   async reportDelay(minutes: number): Promise<void> {
     await api.post("/api/appointments/report-delay/", { delay_minutes: minutes })
+  },
+
+  // Doctor Availability Management
+  async getAvailabilities(doctorId?: number): Promise<DoctorAvailability[]> {
+    const params = doctorId ? { doctor_id: doctorId } : {}
+    const response = await api.get<any>("/api/availability/", { params })
+    const data = response.data
+    return Array.isArray(data) ? data : data.results || []
+  },
+
+  async createAvailability(data: Partial<DoctorAvailability>): Promise<DoctorAvailability> {
+    const response = await api.post<DoctorAvailability>("/api/availability/", data)
+    return response.data
+  },
+
+  async updateAvailability(id: number, data: Partial<DoctorAvailability>): Promise<DoctorAvailability> {
+    const response = await api.put<DoctorAvailability>(`/api/availability/${id}/`, data)
+    return response.data
+  },
+
+  async deleteAvailability(id: number): Promise<void> {
+    await api.delete(`/api/availability/${id}/`)
   }
 }
 
+// Doctor Availability Type
+export interface DoctorAvailability {
+  id: number
+  doctor: number
+  doctor_name?: string
+  day_of_week: number | null
+  specific_date: string | null
+  start_time: string
+  end_time: string
+  slot_duration: number
+  is_active: boolean
+  created_at?: string
+  updated_at?: string
+}

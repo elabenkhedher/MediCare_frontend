@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Calendar, Stethoscope, Pill, FileText, Clock } from "lucide-react"
@@ -11,7 +12,9 @@ import type { Appointment, Prescription } from "@/types"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { PrescriptionActions } from "@/components/prescriptions/PrescriptionActions"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { AppointmentForm } from "@/components/appointments"
 import {
   Dialog,
   DialogContent,
@@ -19,14 +22,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { AppointmentForm } from "@/components/appointments"
 
 export default function PatientDashboardPage() {
   const { user } = useCurrentUser()
+  const router = useRouter()
   const [statsPeriod, setStatsPeriod] = useState("daily")
-  const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null)
   const [stats, setStats] = useState([
     {
       title: "Rendez-vous",
@@ -261,7 +261,6 @@ export default function PatientDashboardPage() {
                     <Calendar className="h-8 w-8 text-muted-foreground opacity-20" />
                   </div>
                   <p className="text-sm font-bold text-muted-foreground">Aucun rendez-vous prévu</p>
-                  <Button variant="link" className="text-primary font-bold mt-2">Programmer maintenant</Button>
                 </div>
               )}
             </div>
@@ -284,7 +283,7 @@ export default function PatientDashboardPage() {
                   <div
                     key={p.id}
                     className="p-4 bg-white/40 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-accent/30 transition-all hover:shadow-md cursor-pointer group"
-                    onClick={() => setSelectedPrescription(p)}
+                    onClick={() => router.push(`/prescriptions/${p.id}`)}
                   >
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-4">
@@ -317,20 +316,6 @@ export default function PatientDashboardPage() {
         </Card>
       </div>
 
-      <Dialog open={!!selectedPrescription} onOpenChange={(open) => !open && setSelectedPrescription(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Ordonnance #{selectedPrescription?.id}</DialogTitle>
-          </DialogHeader>
-          {selectedPrescription && (
-            <PrescriptionActions
-              prescription={selectedPrescription}
-              doctor={null}
-              patientName={user?.first_name + " " + user?.last_name || "Patient"}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
