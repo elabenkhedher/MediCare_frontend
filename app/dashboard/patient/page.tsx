@@ -291,7 +291,7 @@ export default function PatientDashboardPage() {
                           <FileText className="h-6 w-6" />
                         </div>
                         <div>
-                          <p className="font-bold text-foreground group-hover:text-accent transition-colors">Ordonnance #{p.id}</p>
+                          <p className="font-bold text-foreground group-hover:text-accent transition-colors">Ordonnance {p.patient_name || user?.first_name || ""}</p>
                           <p className="text-xs font-semibold text-muted-foreground mt-1">
                             Par Dr. {p.doctor_name || "Inconnu"} · {new Date(p.created_at).toLocaleDateString()}
                           </p>

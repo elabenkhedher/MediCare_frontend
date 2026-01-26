@@ -87,7 +87,7 @@ export default function PrescriptionDetailPage({ params }: { params: Promise<{ i
           </Button>
           <div>
             <h1 className="text-4xl font-extrabold tracking-tight text-foreground">
-              Ordonnance <span className="text-primary">#{prescription.id}</span>
+              Ordonnance <span className="text-primary">{prescription.patient_name || "Patient"}</span>
             </h1>
             <p className="text-muted-foreground font-medium italic mt-2">
               Détails de la prescription médicale

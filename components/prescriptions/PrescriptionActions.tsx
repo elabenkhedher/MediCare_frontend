@@ -63,70 +63,70 @@ export function PrescriptionActions({ prescription, doctor, patientName, onEdit,
         }
     }
     const handleExportPDF = async (saveToCloud = false) => {
-    if (!componentRef.current) return
+        if (!componentRef.current) return
 
-    setIsExporting(true)
+        setIsExporting(true)
 
-    try {
-        const imgData = await toPng(componentRef.current, {
-            quality: 1,
-            pixelRatio: 2,
-            backgroundColor: "#ffffff",
-        })
+        try {
+            const imgData = await toPng(componentRef.current, {
+                quality: 1,
+                pixelRatio: 2,
+                backgroundColor: "#ffffff",
+            })
 
-        const pdf = new jsPDF("p", "mm", "a4")
+            const pdf = new jsPDF("p", "mm", "a4")
 
-        const pdfWidth = pdf.internal.pageSize.getWidth()
-        const pdfHeight = pdf.internal.pageSize.getHeight()
+            const pdfWidth = pdf.internal.pageSize.getWidth()
+            const pdfHeight = pdf.internal.pageSize.getHeight()
 
-        const imgProps = pdf.getImageProperties(imgData)
-        const imgHeight = (imgProps.height * pdfWidth) / imgProps.width
+            const imgProps = pdf.getImageProperties(imgData)
+            const imgHeight = (imgProps.height * pdfWidth) / imgProps.width
 
-        let heightLeft = imgHeight
-        let position = 0
+            let heightLeft = imgHeight
+            let position = 0
 
-        // Page 1
-        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight)
-        heightLeft -= pdfHeight
-
-        // Pages suivantes
-        while (heightLeft > 0) {
-            position -= pdfHeight
-            pdf.addPage()
+            // Page 1
             pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight)
             heightLeft -= pdfHeight
-        }
 
-        if (saveToCloud) {
-            const pdfBlob = pdf.output("blob")
-            await prescriptionService.uploadPDF(prescription.id, pdfBlob)
+            // Pages suivantes
+            while (heightLeft > 0) {
+                position -= pdfHeight
+                pdf.addPage()
+                pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight)
+                heightLeft -= pdfHeight
+            }
 
-            setIsSavedToCloud(true)
+            if (saveToCloud) {
+                const pdfBlob = pdf.output("blob")
+                await prescriptionService.uploadPDF(prescription.id, pdfBlob)
+
+                setIsSavedToCloud(true)
+                toast({
+                    title: "Succès",
+                    description: "Ordonnance sauvegardée dans le cloud !",
+                })
+            } else {
+                pdf.save(`ordonnance_${patientName.replace(/\s+/g, '_')}.pdf`)
+                toast({
+                    title: "Succès",
+                    description: "Téléchargement lancé !",
+                })
+            }
+
+        } catch (error: any) {
+            console.error("Export failed", error)
             toast({
-                title: "Succès",
-                description: "Ordonnance sauvegardée dans le cloud !",
+                variant: "destructive",
+                title: "Erreur d'exportation",
+                description:
+                    error?.message ||
+                    "Échec de l'exportation PDF. Veuillez réessayer.",
             })
-        } else {
-            pdf.save(`ordonnance_${prescription.id}.pdf`)
-            toast({
-                title: "Succès",
-                description: "Téléchargement lancé !",
-            })
+        } finally {
+            setIsExporting(false)
         }
-
-    } catch (error: any) {
-        console.error("Export failed", error)
-        toast({
-            variant: "destructive",
-            title: "Erreur d'exportation",
-            description:
-                error?.message ||
-                "Échec de l'exportation PDF. Veuillez réessayer.",
-        })
-    } finally {
-        setIsExporting(false)
     }
-}
     if (!cabinet) {
         return (
             <div className="flex justify-center p-8">

@@ -71,8 +71,8 @@ export function PrescriptionHistory({ patientId }: PrescriptionHistoryProps) {
                                     <FileText className="h-6 w-6" />
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 mb-0.5">Réf Presc.</p>
-                                    <p className="font-black text-xs text-primary bg-primary/5 px-2 py-0.5 rounded-lg border border-primary/10 tracking-widest leading-none">#{p.id}</p>
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 mb-0.5">Patient</p>
+                                    <p className="font-black text-xs text-primary bg-primary/5 px-2 py-0.5 rounded-lg border border-primary/10 tracking-widest leading-none truncate max-w-[120px]">{p.patient_name || "Patient"}</p>
                                 </div>
                             </div>
 

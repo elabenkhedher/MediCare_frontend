@@ -8,13 +8,13 @@ interface PrescriptionTemplateProps {
     doctor: User | null
     patientName: string
     cabinet?: CabinetSettings
-    digitalSignature?: string 
+    digitalSignature?: string
     showWatermark?: boolean
 }
 
 export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, PrescriptionTemplateProps>(
     ({ prescription, doctor, patientName, cabinet, digitalSignature, showWatermark = true }, ref) => {
-        
+
         const displayCabinet = cabinet || {
             name: "",
             address: "",
@@ -94,9 +94,9 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                 marginBottom: "8px"
                             }}>
                                 {displayCabinet.logoUrl ? (
-                                    <img 
-                                        src={displayCabinet.logoUrl} 
-                                        alt="Logo" 
+                                    <img
+                                        src={displayCabinet.logoUrl}
+                                        alt="Logo"
                                         style={{ height: "60px", width: "auto" }}
                                     />
                                 ) : (
@@ -131,32 +131,32 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                         margin: "4px 0 0 0",
                                         fontWeight: "500"
                                     }}>
-                                        Cabinet de Médecine 
+                                        Cabinet de Médecine
                                     </p>
                                 </div>
                             </div>
                         </div>
 
                         <div style={{
-                            backgroundColor: prescription.items.some(item => item.controlled_substance) 
-                                ? "#fed7d7" 
+                            backgroundColor: prescription.items.some(item => item.controlled_substance)
+                                ? "#fed7d7"
                                 : prescription.items.some(item => item.renewable)
-                                ? "#e6fffa"
-                                : "#ebf8ff",
-                            color: prescription.items.some(item => item.controlled_substance) 
-                                ? "#9b2c2c" 
+                                    ? "#e6fffa"
+                                    : "#ebf8ff",
+                            color: prescription.items.some(item => item.controlled_substance)
+                                ? "#9b2c2c"
                                 : prescription.items.some(item => item.renewable)
-                                ? "#285e61"
-                                : "#2c5282",
+                                    ? "#285e61"
+                                    : "#2c5282",
                             padding: "8px 16px",
                             borderRadius: "20px",
                             fontSize: "12px",
                             fontWeight: "bold",
-                            border: prescription.items.some(item => item.controlled_substance) 
-                                ? "1px solid #fc8181" 
+                            border: prescription.items.some(item => item.controlled_substance)
+                                ? "1px solid #fc8181"
                                 : prescription.items.some(item => item.renewable)
-                                ? "1px solid #38b2ac"
-                                : "1px solid #4299e1"
+                                    ? "1px solid #38b2ac"
+                                    : "1px solid #4299e1"
                         }}>
                             {getPrescriptionType()}
                         </div>
@@ -330,7 +330,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                     margin: "0",
                                     fontFamily: "monospace"
                                 }}>
-                                    Réf: ORD-{prescription.id.toString().padStart(8, '0')}
+                                    Patient: {patientName}
                                 </p>
                             </div>
                         </div>
@@ -395,7 +395,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                         overflow: "hidden"
                     }}>
                         {prescription.items.map((item, index) => (
-                            <div 
+                            <div
                                 key={index}
                                 style={{
                                     padding: "24px",
@@ -412,7 +412,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                     width: "4px",
                                     backgroundColor: index % 3 === 0 ? "#4299e1" : index % 3 === 1 ? "#38a169" : "#d69e2e"
                                 }} />
-                                
+
                                 <div style={{
                                     display: "grid",
                                     gridTemplateColumns: "1fr auto",
@@ -449,7 +449,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                                 {item.name || item.medication_name}
                                             </h4>
                                         </div>
-                                        
+
                                         {item.instructions && (
                                             <div style={{ paddingLeft: "40px" }}>
                                                 <p style={{
@@ -497,7 +497,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                                 </p>
                                             </div>
                                         )}
-                                        
+
                                         {item.duration && (
                                             <div style={{
                                                 backgroundColor: "#f0fff4",
@@ -626,8 +626,8 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                     }}>
                         {digitalSignature ? (
                             <div>
-                                <img 
-                                    src={digitalSignature} 
+                                <img
+                                    src={digitalSignature}
                                     alt="Signature numérique"
                                     style={{
                                         height: "60px",
@@ -662,7 +662,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                 </span>
                             </div>
                         )}
-                        
+
                         <p style={{
                             fontSize: "14px",
                             fontWeight: "700",
@@ -686,7 +686,7 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                         }}>
                             Signé électroniquement le {formatDate(prescription.created_at)}
                         </p>
-                        
+
                         {/* Timestamp digital */}
                         <div style={{
                             marginTop: "12px",
@@ -701,8 +701,8 @@ export const PrescriptionTemplate = React.forwardRef<HTMLDivElement, Prescriptio
                                 margin: "0",
                                 fontFamily: "monospace"
                             }}>
-                                ID: {prescription.id} • 
-                                Hash: {btoa(prescription.id + prescription.created_at).substring(0, 16)}
+                                Patient: {patientName} •
+                                Date: {formatDate(prescription.created_at)}
                             </p>
                         </div>
                     </div>
