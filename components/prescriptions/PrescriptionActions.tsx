@@ -127,55 +127,61 @@ export function PrescriptionActions({ prescription, doctor, patientName, onEdit,
 
     return (
         <div className="flex flex-col gap-10">
-            {/* Action Buttons */}
-            <div className="flex flex-wrap gap-4 justify-end items-center bg-white/30 backdrop-blur-xl p-6 rounded-[2rem] border border-white/50 shadow-xl shadow-black/5 animate-in">
+            {/* Action Buttons - Icon Only */}
+            <div className="flex flex-wrap gap-3 justify-center items-center bg-white/30 backdrop-blur-xl p-4 rounded-2xl border border-white/50 shadow-xl shadow-black/5 animate-in">
                 <Button
                     variant="outline"
+                    size="icon"
                     onClick={() => handlePrint()}
-                    className="h-12 px-6 rounded-2xl border-border/50 bg-white/50 font-bold gap-3 transition-all hover:bg-white active:scale-95 shadow-lg shadow-black/5"
+                    className="h-11 w-11 rounded-xl border-border/50 bg-white/50 transition-all hover:bg-white active:scale-95 shadow-lg shadow-black/5"
+                    title="Imprimer"
                 >
                     <Printer className="h-5 w-5" />
-                    Imprimer
                 </Button>
 
                 {isAuthorized && (
                     <Button
                         variant="outline"
+                        size="icon"
                         onClick={() => setShowSignaturePad(true)}
-                        className="h-12 px-6 rounded-2xl border-blue-100 text-blue-700 bg-blue-50/50 font-bold gap-3 transition-all hover:bg-blue-50 active:scale-95 shadow-lg shadow-blue-100/50"
+                        className="h-11 w-11 rounded-xl border-blue-100 text-blue-700 bg-blue-50/50 transition-all hover:bg-blue-50 active:scale-95 shadow-lg shadow-blue-100/50"
                         disabled={isSavingSignature}
+                        title={prescription.digital_signature ? "Changer la signature" : "Signer"}
                     >
                         <PenTool className="h-5 w-5" />
-                        {prescription.digital_signature ? "Changer la signature" : "Signer l'ordonnance"}
                     </Button>
                 )}
 
                 {isAuthorized && onEdit && (
                     <Button
                         variant="outline"
+                        size="icon"
                         onClick={onEdit}
-                        className="h-12 px-6 rounded-2xl border-primary/20 text-primary bg-primary/5 font-bold gap-3 transition-all hover:bg-primary hover:text-white active:scale-95 shadow-lg shadow-primary/5"
+                        className="h-11 w-11 rounded-xl border-primary/20 text-primary bg-primary/5 transition-all hover:bg-primary hover:text-white active:scale-95 shadow-lg shadow-primary/5"
+                        title="Modifier"
                     >
                         <Pencil className="h-5 w-5" />
-                        Modifier
                     </Button>
                 )}
 
                 <Button
                     variant="outline"
+                    size="icon"
                     onClick={() => handleExportPDF(false)}
-                    className="h-12 px-6 rounded-2xl border-border/50 bg-white/50 font-bold gap-3 transition-all hover:bg-white active:scale-95 shadow-lg shadow-black/5"
+                    className="h-11 w-11 rounded-xl border-border/50 bg-white/50 transition-all hover:bg-white active:scale-95 shadow-lg shadow-black/5"
                     disabled={isExporting}
+                    title="Exporter PDF"
                 >
                     {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileDown className="h-5 w-5" />}
-                    Exporter PDF
                 </Button>
 
                 <Button
                     variant={isSavedToCloud ? "secondary" : "default"}
+                    size="icon"
                     onClick={() => handleExportPDF(true)}
-                    className="h-12 px-6 rounded-2xl font-black gap-3 transition-all hover:scale-105 active:scale-95 shadow-xl shadow-primary/20"
+                    className="h-11 w-11 rounded-xl transition-all hover:scale-105 active:scale-95 shadow-xl shadow-primary/20"
                     disabled={isExporting || isSavedToCloud}
+                    title={isSavedToCloud ? "Archivé" : "Sauvegarder Cloud"}
                 >
                     {isExporting ? (
                         <Loader2 className="h-5 w-5 animate-spin" />
@@ -184,7 +190,6 @@ export function PrescriptionActions({ prescription, doctor, patientName, onEdit,
                     ) : (
                         <CloudUpload className="h-5 w-5" />
                     )}
-                    {isSavedToCloud ? "Archivé Cloud" : "Sauvegarder"}
                 </Button>
             </div>
 
@@ -210,11 +215,11 @@ export function PrescriptionActions({ prescription, doctor, patientName, onEdit,
                 />
             </div>
 
-            {/* Preview Section */}
+            {/* Preview Section - Compact for Modal */}
             <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/5 rounded-[3rem] -m-4 blur-2xl opacity-50 transition-opacity group-hover:opacity-100" />
-                <div className="relative border border-white p-12 rounded-[2.5rem] shadow-2xl bg-white/40 backdrop-blur-md flex justify-center overflow-auto max-h-[700px] scrollbar-hide">
-                    <div className="scale-90 origin-top shadow-[0_32px_64px_-12px_rgba(0,0,0,0.15)] transition-transform group-hover:scale-95 duration-500">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/5 rounded-[2rem] -m-2 blur-xl opacity-50 transition-opacity group-hover:opacity-100" />
+                <div className="relative border border-white/80 p-6 rounded-[2rem] shadow-xl bg-white/60 backdrop-blur-md flex justify-center overflow-auto max-h-[400px] scrollbar-hide">
+                    <div className="scale-75 origin-top shadow-[0_24px_48px_-12px_rgba(0,0,0,0.1)] transition-transform group-hover:scale-80 duration-500">
                         <PrescriptionTemplate
                             prescription={prescription}
                             doctor={doctor}
@@ -224,8 +229,8 @@ export function PrescriptionActions({ prescription, doctor, patientName, onEdit,
                         />
                     </div>
                 </div>
-                <div className="mt-4 text-center">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 italic">Aperçu numérique sécurisé</p>
+                <div className="mt-3 text-center">
+                    <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 italic">Aperçu de l'ordonnance</p>
                 </div>
             </div>
         </div>

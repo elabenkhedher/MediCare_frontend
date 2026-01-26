@@ -7,11 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Trash2, Users, Eye } from "lucide-react"
+import { Trash2, Users, Eye, UserPlus, X } from "lucide-react"
 import api from "@/lib/api"
 import { User } from "@/types"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/components/ui/use-toast"
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,6 +25,12 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog"
 
 export default function AdminUsersPage() {
     const router = useRouter()
@@ -29,6 +38,17 @@ export default function AdminUsersPage() {
     const [users, setUsers] = useState<User[]>([])
     const [userToDelete, setUserToDelete] = useState<string | null>(null)
     const { toast } = useToast()
+    const [showForm, setShowForm] = useState(false)
+    const [specialties, setSpecialties] = useState<{ id: number, name: string }[]>([])
+    const [newUser, setNewUser] = useState({
+        email: "",
+        password: "",
+        first_name: "",
+        last_name: "",
+        role: "patient",
+        phone: "",
+        specialty: "",
+    })
 
     const fetchUsers = async () => {
         try {
@@ -41,12 +61,70 @@ export default function AdminUsersPage() {
         }
     }
 
+    const fetchSpecialties = async () => {
+        try {
+            const response = await api.get('/api/auth/specialties/')
+            const data = response.data
+            setSpecialties(Array.isArray(data) ? data : data.results || [])
+        } catch (error) {
+            console.error('Failed to fetch specialties:', error)
+        }
+    }
+
     useEffect(() => {
         fetchUsers()
+        fetchSpecialties()
     }, [])
 
     const handleDeleteUser = (userId: string) => {
         setUserToDelete(userId)
+    }
+
+    const handleCreateUser = async () => {
+        try {
+            const userData = {
+                ...newUser,
+                username: newUser.email,
+                password2: newUser.password,
+            }
+            await api.post('/api/auth/signup/', userData)
+            setNewUser({
+                email: "",
+                password: "",
+                first_name: "",
+                last_name: "",
+                role: "patient",
+                phone: "",
+                specialty: "",
+            })
+            fetchUsers()
+            setShowForm(false)
+            toast({
+                title: "Succès",
+                description: "Utilisateur créé avec succès !",
+            })
+        } catch (error: any) {
+            console.error('Failed to create user:', error)
+            let errorMsg = "Erreur lors de la création de l'utilisateur"
+            if (error.response?.data) {
+                const data = error.response.data
+                if (data.error) errorMsg = data.error
+                else if (data.username) errorMsg = "Ce nom d'utilisateur (email) est déjà pris"
+                else if (data.email) errorMsg = "Cet email est déjà utilisé"
+                else {
+                    const entries = Object.entries(data);
+                    if (entries.length > 0) {
+                        const [key, value] = entries[0];
+                        errorMsg = `${key}: ${Array.isArray(value) ? value[0] : value}`;
+                    }
+                }
+            }
+            toast({
+                variant: "destructive",
+                title: "Erreur",
+                description: errorMsg,
+            })
+        }
     }
 
     const confirmDeleteUser = async () => {
@@ -80,13 +158,126 @@ export default function AdminUsersPage() {
                     <p className="text-muted-foreground font-medium italic mt-2">Administration et contrôle des accès du personnel et des patients.</p>
                 </div>
                 <Button
-                    onClick={() => router.push('/dashboard/admin/users/new')}
-                    className="h-12 px-6 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95 gap-3 font-bold"
+                    onClick={() => setShowForm(!showForm)}
+                    variant={showForm ? "outline" : "default"}
+                    className={cn(
+                        "h-12 px-6 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 gap-3 font-bold",
+                        !showForm && "shadow-primary/20"
+                    )}
                 >
-                    <Users className="h-5 w-5" />
-                    Nouvel Utilisateur
+                    {showForm ? <X className="h-5 w-5" /> : <Users className="h-5 w-5" />}
+                    {showForm ? "Annuler" : "Nouvel Utilisateur"}
                 </Button>
             </div>
+
+            <Dialog open={showForm} onOpenChange={setShowForm}>
+                <DialogContent className="sm:max-w-[600px] glass border-none shadow-2xl p-8 rounded-3xl">
+                    <DialogHeader className="pb-4">
+                        <DialogTitle className="flex items-center gap-4 text-2xl font-black">
+                            <div className="p-3 rounded-2xl bg-primary/10 text-primary">
+                                <UserPlus className="h-6 w-6" />
+                            </div>
+                            Nouvel Utilisateur
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="first_name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Prénom</Label>
+                                <Input
+                                    id="first_name"
+                                    className="h-12 rounded-xl border-border/50 bg-muted/30 focus:bg-background transition-all"
+                                    placeholder="ex: Jean"
+                                    value={newUser.first_name}
+                                    onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="last_name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Nom</Label>
+                                <Input
+                                    id="last_name"
+                                    className="h-12 rounded-xl border-border/50 bg-muted/30 focus:bg-background transition-all"
+                                    placeholder="ex: Dupont"
+                                    value={newUser.last_name}
+                                    onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })}
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Email professionnel</Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                className="h-12 rounded-xl border-border/50 bg-muted/30 focus:bg-background transition-all"
+                                placeholder="nom@medicarehub.tn"
+                                value={newUser.email}
+                                onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="password" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Mot de passe</Label>
+                                <Input
+                                    id="password"
+                                    type="password"
+                                    className="h-12 rounded-xl border-border/50 bg-muted/30 focus:bg-background transition-all"
+                                    placeholder="••••••••"
+                                    value={newUser.password}
+                                    onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="phone" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Téléphone</Label>
+                                <Input
+                                    id="phone"
+                                    className="h-12 rounded-xl border-border/50 bg-muted/30 focus:bg-background transition-all"
+                                    placeholder="71 000 000"
+                                    value={newUser.phone}
+                                    onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+                                />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="role" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Rôle</Label>
+                                <Select value={newUser.role} onValueChange={(value) => setNewUser({ ...newUser, role: value })}>
+                                    <SelectTrigger className="h-12 rounded-xl border-border/50 bg-muted/30">
+                                        <SelectValue placeholder="Sélectionner un rôle" />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-xl">
+                                        <SelectItem value="doctor">Médecin</SelectItem>
+                                        <SelectItem value="secretary">Secrétaire</SelectItem>
+                                        <SelectItem value="patient">Patient</SelectItem>
+                                        <SelectItem value="admin">Administrateur</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {newUser.role === 'doctor' && (
+                                <div className="space-y-2 animate-in slide-in-from-left-4">
+                                    <Label htmlFor="specialty" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Spécialité</Label>
+                                    <Select value={newUser.specialty} onValueChange={(value) => setNewUser({ ...newUser, specialty: value })}>
+                                        <SelectTrigger className="h-12 rounded-xl border-border/50 bg-muted/30">
+                                            <SelectValue placeholder="Spécialité" />
+                                        </SelectTrigger>
+                                        <SelectContent className="rounded-xl">
+                                            {specialties.map((s) => (
+                                                <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
+                        </div>
+                        <Button
+                            onClick={handleCreateUser}
+                            className="w-full h-14 rounded-2xl font-black text-lg shadow-2xl shadow-primary/30 transition-all hover:scale-[1.02] active:scale-[0.98] mt-4"
+                        >
+                            <UserPlus className="h-6 w-6 mr-3" />
+                            Créer le compte
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             <Card className="glass border-none shadow-2xl animate-in delay-200 overflow-hidden">
                 <CardHeader className="pb-6">
