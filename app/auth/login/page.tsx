@@ -55,53 +55,6 @@ export default function LoginPage() {
       {/* Animated Background Elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-emerald-400/20 blur-[100px] animate-pulse" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-400/20 blur-[100px] animate-pulse delay-1000" />
-
-      {/* Left side - Branding */}
-      <div className="hidden md:flex md:w-1/2 flex-col items-center justify-center p-8 bg-gradient-to-br from-emerald-500 to-teal-600 text-white relative overflow-hidden">
-        {/* Additional background shapes */}
-        <div className="absolute top-[-50%] right-[-20%] w-[80%] h-[80%] rounded-full bg-emerald-400/10 blur-[80px]" />
-        <div className="absolute bottom-[-30%] left-[-20%] w-[70%] h-[70%] rounded-full bg-teal-400/10 blur-[60px]" />
-        
-        <div className="max-w-md z-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30">
-              <Shield className="w-6 h-6" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight">MediCare<span className="text-emerald-200">Hub</span></h1>
-          </div>
-          
-          <h2 className="text-3xl font-bold mb-4 leading-tight">
-            Accès sécurisé à<br />votre espace médical
-          </h2>
-          
-          <p className="text-emerald-100/80 mb-8 font-medium">
-            Connectez-vous pour accéder à vos dossiers patients, 
-            prescriptions et outils médicaux en toute sécurité.
-          </p>
-          
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center border border-white/30">
-                <FileText className="w-4 h-4" />
-              </div>
-              <span className="text-sm font-medium">Gestion des dossiers patients</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center border border-white/30">
-                <Shield className="w-4 h-4" />
-              </div>
-              <span className="text-sm font-medium">Chiffrement de niveau médical</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center border border-white/30">
-                <Clock className="w-4 h-4" />
-              </div>
-              <span className="text-sm font-medium">Accès 24h/24, 7j/7</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Right side - Login Form */}
       <div className="flex-1 flex items-center justify-center p-6">
         <Card className="w-full max-w-md glass border border-white/20 shadow-2xl rounded-[2.5rem] overflow-hidden backdrop-blur-sm">
@@ -244,39 +197,11 @@ export default function LoginPage() {
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-gray-200/50" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-4 text-gray-500 font-bold tracking-wider">
-                    Nouveau ?
-                  </span>
-                </div>
-              </div>
-
-              {/* Contact admin */}
-              <div className="text-center">
-                <p className="text-sm text-gray-600 font-medium">
-                  Contactez l'administrateur pour créer un compte{" "}
-                  <a
-                    href="mailto:admin@medicarehub.com"
-                    className="font-bold text-emerald-600 hover:text-emerald-800 hover:underline transition-colors"
-                  >
-                    admin@medicarehub.com
-                  </a>
-                </p>
               </div>
             </form>
-
-            {/* Security notice */}
-            <div className="mt-8 pt-6 border-t border-gray-100/50">
-              <div className="flex items-center justify-center gap-2 text-xs text-gray-500 font-medium">
-                <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center">
-                  <Lock className="w-3 h-3 text-emerald-600" />
-                </div>
-                <span>Connexion sécurisée & chiffrée</span>
-              </div>
               <p className="text-center text-xs text-gray-400 mt-3 font-medium">
                 © {new Date().getFullYear()} MediCareHub. Tous droits réservés.
               </p>
-            </div>
           </CardContent>
         </Card>
       </div>
