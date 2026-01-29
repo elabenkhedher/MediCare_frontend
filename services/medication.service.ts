@@ -23,5 +23,10 @@ export const medicationService = {
 
     delete: async (id: number) => {
         await api.delete(`/api/medications/${id}/`)
+    },
+
+    searchOfficial: async (query: string): Promise<Medication[]> => {
+        const response = await api.get('/api/medications/search-official/', { params: { query } })
+        return response.data
     }
 }

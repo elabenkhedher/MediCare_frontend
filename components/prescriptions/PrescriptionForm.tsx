@@ -43,6 +43,9 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, initialD
     notes: initialData?.notes || "",
     expiry_date: initialData?.created_at ? new Date(initialData.created_at).toISOString().split('T')[0] : "", // Defaulting or use dedicated field if available
   })
+  const [officialMedications, setOfficialMedications] = useState<Medication[]>([])
+  const [officialLoading, setOfficialLoading] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   useEffect(() => {
     loadMedications()
@@ -57,6 +60,20 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, initialD
       setAvailableMedications(data)
     } catch (err) {
       console.error("Failed to load medications", err)
+    }
+  }
+
+  const handleOfficialSearch = async () => {
+    if (!searchQuery || searchQuery.length < 2) return
+
+    try {
+      setOfficialLoading(true)
+      const data = await medicationService.searchOfficial(searchQuery)
+      setOfficialMedications(data)
+    } catch (err) {
+      console.error("Official search failed", err)
+    } finally {
+      setOfficialLoading(false)
     }
   }
 
@@ -212,27 +229,110 @@ export function PrescriptionForm({ consultationId, patientId, doctorId, initialD
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[320px] p-0 rounded-2xl border-none shadow-2xl overflow-hidden">
-                  <Command>
-                    <CommandInput placeholder="Trouver une molécule..." className="h-12 border-none ring-0 focus:ring-0" />
-                    <CommandList className="max-h-[300px]">
-                      <CommandEmpty className="py-6 text-center text-[10px] font-black uppercase tracking-widest text-muted-foreground">Aucun résultat trouvé.</CommandEmpty>
-                      <CommandGroup>
-                        {availableMedications.map((med) => (
-                          <CommandItem
-                            key={med.id}
-                            value={med.name}
-                            onSelect={() => addMedication(med)}
-                            className="p-3 cursor-pointer hover:bg-primary/5 transition-colors border-b border-border/5 last:border-none"
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Trouver une molécule..."
+                      className="h-12 border-none ring-0 focus:ring-0"
+                      value={searchQuery}
+                      onValueChange={(val) => {
+                        setSearchQuery(val)
+                        if (val.length < 2) setOfficialMedications([])
+                      }}
+                    />
+                    <CommandList className="max-h-[350px]">
+                      {availableMedications.filter(m => m.name.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 && (
+                        <div className="py-6 px-4 text-center">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">Aucun résultat local.</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-full rounded-xl border-primary/20 hover:bg-primary/5 font-bold"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleOfficialSearch();
+                            }}
+                            disabled={officialLoading || searchQuery.length < 2}
                           >
-                            <div className="flex flex-col gap-0.5">
-                              <span className="font-bold text-sm text-foreground">{med.name}</span>
-                              <span className="text-[10px] font-black text-primary uppercase tracking-tighter opacity-70">{med.strength}</span>
-                            </div>
-                          </CommandItem>
-                        ))}
+                            {officialLoading ? (
+                              <div className="h-3 w-3 rounded-full border-2 border-primary/30 border-t-primary animate-spin mr-2" />
+                            ) : <Plus className="h-3 w-3 mr-2" />}
+                            Chercher dans la base officielle
+                          </Button>
+                        </div>
+                      )}
+
+                      <CommandGroup heading="Base locale">
+                        {availableMedications
+                          .filter(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                          .map((med) => (
+                            <CommandItem
+                              key={med.id}
+                              value={med.name}
+                              onSelect={() => {
+                                addMedication(med)
+                                setSearchQuery("")
+                              }}
+                              className="p-3 cursor-pointer hover:bg-primary/5 transition-colors border-b border-border/5 last:border-none"
+                            >
+                              <div className="flex flex-col gap-0.5">
+                                <span className="font-bold text-sm text-foreground">{med.name}</span>
+                                <span className="text-[10px] font-black text-primary uppercase tracking-tighter opacity-70">{med.strength}</span>
+                              </div>
+                            </CommandItem>
+                          ))}
                       </CommandGroup>
+
+                      {officialMedications.length > 0 && (
+                        <CommandGroup heading="Base de données officielle">
+                          {officialMedications.map((med) => (
+                            <CommandItem
+                              key={med.id}
+                              value={med.name}
+                              onSelect={() => {
+                                addMedication(med)
+                                setSearchQuery("")
+                                setOfficialMedications([])
+                              }}
+                              className="p-3 cursor-pointer hover:bg-blue-50/50 transition-colors border-b border-border/5 last:border-none"
+                            >
+                              <div className="flex items-start justify-between w-full">
+                                <div className="flex flex-col gap-0.5">
+                                  <span className="font-bold text-sm text-foreground">{med.name}</span>
+                                  <span className="text-[10px] font-black text-blue-600 uppercase tracking-tighter opacity-70">
+                                    {med.form}
+                                  </span>
+                                </div>
+                                <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-tighter">OFFICIEL</span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      )}
+
+                      {searchQuery.length >= 2 && !officialLoading && officialMedications.length === 0 && (
+                        <div className="p-2 border-t border-border/5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-full rounded-xl text-primary font-bold text-[10px] uppercase tracking-widest hover:bg-primary/5"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleOfficialSearch();
+                            }}
+                          >
+                            Élargir la recherche à la base officielle
+                          </Button>
+                        </div>
+                      )}
                     </CommandList>
                   </Command>
+
                 </PopoverContent>
               </Popover>
 

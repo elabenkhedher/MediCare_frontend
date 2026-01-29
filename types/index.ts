@@ -167,6 +167,7 @@ export interface Medication {
   default_duration?: string
   instructions?: string
   description?: string
+  is_official?: boolean
 }
 
 export interface PrescriptionItem {
