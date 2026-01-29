@@ -19,7 +19,7 @@ import { MessagePriority } from "@/types/message"
 
 export function FloatingChat() {
     const { user, refreshUser } = useCurrentUser()
-    const { unreadCount, newMessage, setUnreadCount: setSocketUnread, clearNewMessage } = useChatSocket() // Renamed to avoid conflict
+    const { unreadCount, newMessage, deletedMessageId, setUnreadCount: setSocketUnread, clearNewMessage, clearDeletedMessage } = useChatSocket() // Renamed to avoid conflict
     const [isOpen, setIsOpen] = useState(false)
     const [selectedContact, setSelectedContact] = useState<User | null>(null)
     const [contacts, setContacts] = useState<User[]>([])
@@ -71,6 +71,14 @@ export function FloatingChat() {
             clearNewMessage()
         }
     }, [newMessage, selectedContact, clearNewMessage, handleNewMessage])
+
+    // Handle message deletions from WebSocket
+    useEffect(() => {
+        if (deletedMessageId) {
+            setMessages((prev) => prev.filter((m) => m.id !== deletedMessageId))
+            clearDeletedMessage()
+        }
+    }, [deletedMessageId, clearDeletedMessage])
 
     // Fetch contacts
     useEffect(() => {
@@ -373,6 +381,17 @@ export function FloatingChat() {
                                                 >
                                                     {msg.is_pinned ? <PinOff className="h-3 w-3 text-primary" /> : <Pin className="h-3 w-3 text-slate-400" />}
                                                 </Button>
+                                                {msg.sender === Number(user.id) && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 rounded-full bg-white/80 backdrop-blur shadow-sm border border-slate-100 hover:text-rose-600 hover:scale-110 transition-transform"
+                                                        onClick={() => handleDeleteMessage(msg.id)}
+                                                        title="Supprimer"
+                                                    >
+                                                        <Trash2 className="h-3 w-3" />
+                                                    </Button>
+                                                )}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-1.5 mt-1.5 px-1 opacity-70">

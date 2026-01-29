@@ -6,16 +6,18 @@ import { Message } from "@/types/message"
 export type ChatMessage = Message
 
 interface WebSocketMessage {
-    type: 'new_message' | 'messages_read' | 'unread_count'
+    type: 'new_message' | 'messages_read' | 'unread_count' | 'message_deleted'
     message?: ChatMessage
     reader_id?: number
     count?: number
+    message_id?: number
 }
 
 export function useChatSocket() {
     const { user } = useCurrentUser()
     const [unreadCount, setUnreadCount] = useState(0)
     const [newMessage, setNewMessage] = useState<ChatMessage | null>(null)
+    const [deletedMessageId, setDeletedMessageId] = useState<number | null>(null)
     const wsRef = useRef<WebSocket | null>(null)
     const reconnectTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
 
@@ -45,6 +47,8 @@ export function useChatSocket() {
                     setNewMessage(data.message)
                 } else if (data.type === 'unread_count' && data.count !== undefined) {
                     setUnreadCount(data.count)
+                } else if (data.type === 'message_deleted' && data.message_id) {
+                    setDeletedMessageId(data.message_id)
                 }
             }
 
@@ -79,7 +83,9 @@ export function useChatSocket() {
     return {
         unreadCount,
         newMessage,
+        deletedMessageId,
         setUnreadCount,
         clearNewMessage: () => setNewMessage(null),
+        clearDeletedMessage: () => setDeletedMessageId(null),
     }
 }
