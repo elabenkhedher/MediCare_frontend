@@ -496,6 +496,7 @@ export default function FinancesDashboardPage() {
                 <CardContent>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                         {[
+                            { label: 'Rapports', icon: BarChart3, color: 'text-purple-600', path: '/dashboard/finances/reports' },
                             { label: 'Reçus Paiement', icon: FileText, color: 'text-primary', path: '/dashboard/finances/invoices' },
                             { label: 'Dépenses', icon: TrendingDown, color: 'text-rose-600', path: '/dashboard/finances/expenses' },
                             { label: 'Stock', icon: Package, color: 'text-emerald-600', path: '/dashboard/finances/stock' },

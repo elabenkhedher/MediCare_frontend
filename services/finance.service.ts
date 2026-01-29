@@ -38,6 +38,19 @@ export interface ProfitableActItem {
     avg_price: number
 }
 
+export interface DetailedReport {
+    period: "daily" | "monthly" | "yearly"
+    start_date: string
+    end_date: string
+    total_revenue: number
+    total_expenses: number
+    net_profit: number
+    invoice_count: number
+    payment_count: number
+    payment_breakdown: Record<string, string>
+    expense_breakdown: Record<string, string>
+}
+
 export const financeService = {
     async getMonthlyRevenue(): Promise<MonthlyRevenueItem[]> {
         const response = await api.get<MonthlyRevenueItem[]>("/api/finances/analytics/monthly-revenue/")
@@ -73,6 +86,12 @@ export const financeService = {
 export const financeReportService = {
     async getStats(): Promise<any> {
         const response = await api.get("/api/finances/stats/")
+        return response.data
+    },
+    async getDetailedReport(period: string = "monthly"): Promise<DetailedReport> {
+        const response = await api.get<DetailedReport>("/api/finances/reports/", {
+            params: { period }
+        })
         return response.data
     }
 }
