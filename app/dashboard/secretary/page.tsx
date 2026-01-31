@@ -201,6 +201,30 @@ export default function SecretaryDashboardPage() {
 
   const handleReschedule = async () => {
     try {
+      if (!selectedAppointment.date || !selectedAppointment.start_time) {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: "Veuillez renseigner la date et l'heure",
+        })
+        return
+      }
+
+      // Rule: Prevent rescheduling to a past date/time
+      const [ny, nm, nd] = selectedAppointment.date.split("-").map(Number)
+      const [nh, nmin] = selectedAppointment.start_time.split(":").map(Number)
+      const newDateTime = new Date(ny, nm - 1, nd, nh, nmin)
+      const now = new Date()
+
+      if (newDateTime <= now) {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: "La nouvelle date et l'heure doivent être dans le futur",
+        })
+        return
+      }
+
       let endTime = selectedAppointment.end_time
       if (selectedAppointment.start_time) {
         const [hours, minutes] = selectedAppointment.start_time.split(':').map(Number)
@@ -209,25 +233,28 @@ export default function SecretaryDashboardPage() {
         endTime = date.toTimeString().slice(0, 5)
       }
 
-      await api.patch(`/api/appointments/${selectedAppointment.id}/`, {
+      // Use the specialized reschedule endpoint
+      await api.post(`/api/appointments/${selectedAppointment.id}/reschedule/`, {
         date: selectedAppointment.date,
         start_time: selectedAppointment.start_time,
         end_time: endTime
       })
-      setIsRescheduleOpen(false)
-      fetchData()
+
       setIsRescheduleOpen(false)
       fetchData()
       toast({
         title: "Succès",
         description: "Rendez-vous déplacé avec succès !",
       })
-    } catch (e) {
+    } catch (e: any) {
       console.error(e)
+      const errorMsg = e.response?.data?.reschedule ||
+        e.response?.data?.error ||
+        "Erreur lors de la modification de l'horaire"
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Erreur lors de la modification de l'horaire",
+        description: errorMsg,
       })
     }
   }

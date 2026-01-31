@@ -42,16 +42,39 @@ export function RescheduleDialog({ appointment, open, onOpenChange, onSuccess }:
 
     const rescheduleCount = appointment.reschedule_count || 0
     const canReschedule = rescheduleCount < MAX_RESCHEDULES
+    const isEmergency = appointment.appointment_type === "emergency"
 
     // Check 24h notice
-    const appointmentDate = new Date(`${appointment.date}T${appointment.start_time}`)
+    // Use a more robust date parsing method
+    const [year, month, day] = appointment.date.split("-").map(Number)
+    const [hour, minute] = appointment.start_time.split(":").map(Number)
+    const appointmentDate = new Date(year, month - 1, day, hour, minute)
+
     const now = new Date()
     const hoursUntil = (appointmentDate.getTime() - now.getTime()) / (1000 * 60 * 60)
-    const has24hNotice = hoursUntil >= 24
+
+    // Check if appointment is in the past
+    const isAlreadyPast = hoursUntil < 0
+
+    // Rule 1: Cannot reschedule past appointments (unless strictly allowed by business logic, but user requested blocking them)
+    const canReschedulePast = false // Strict rule: past = no reschedule
+
+    // Emergency appointments are exempt from the 24h notice rule
+    const has24hNotice = isEmergency || hoursUntil >= 24
 
     const handleReschedule = async () => {
         if (!selectedSlot || !newDate) {
             setError("Veuillez sélectionner une date et un créneau")
+            return
+        }
+
+        // Rule 2: Cannot reschedule to a past date/time
+        const [ny, nm, nd] = newDate.split("-").map(Number)
+        const [nh, nmin] = selectedSlot.start_time.split(":").map(Number)
+        const newDateTime = new Date(ny, nm - 1, nd, nh, nmin)
+
+        if (newDateTime <= now) {
+            setError("La nouvelle date et l'heure doivent être dans le futur")
             return
         }
 
@@ -73,7 +96,8 @@ export function RescheduleDialog({ appointment, open, onOpenChange, onSuccess }:
             onOpenChange(false)
             onSuccess?.()
         } catch (err: any) {
-            const errorMsg = err.response?.data?.error ||
+            const errorMsg = err.response?.data?.reschedule ||
+                err.response?.data?.error ||
                 err.response?.data?.non_field_errors?.[0] ||
                 "Erreur lors de la reprogrammation"
             setError(errorMsg)
@@ -130,7 +154,16 @@ export function RescheduleDialog({ appointment, open, onOpenChange, onSuccess }:
                     </div>
 
                     {/* Validation warnings */}
-                    {!canReschedule && (
+                    {isAlreadyPast && (
+                        <Alert variant="destructive">
+                            <AlertTriangle className="h-4 w-4" />
+                            <AlertDescription>
+                                Un rendez-vous déjà passé ne peut pas être reprogrammé.
+                            </AlertDescription>
+                        </Alert>
+                    )}
+
+                    {!canReschedule && !isAlreadyPast && (
                         <Alert variant="destructive">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertDescription>
@@ -139,17 +172,17 @@ export function RescheduleDialog({ appointment, open, onOpenChange, onSuccess }:
                         </Alert>
                     )}
 
-                    {canReschedule && !has24hNotice && (
+                    {canReschedule && !isAlreadyPast && !has24hNotice && !isEmergency && (
                         <Alert variant="destructive">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertDescription>
-                                Les reprogrammations doivent être faites au moins 24h à l'avance.
+                                Les reprogrammations pour les rendez-vous standards doivent être faites au moins 24h à l'avance.
                             </AlertDescription>
                         </Alert>
                     )}
 
                     {/* Date selection */}
-                    {canReschedule && has24hNotice && (
+                    {canReschedule && !isAlreadyPast && (has24hNotice || isEmergency) && (
                         <>
                             <div>
                                 <Label>Nouvelle date</Label>
@@ -196,7 +229,7 @@ export function RescheduleDialog({ appointment, open, onOpenChange, onSuccess }:
                     </Button>
                     <Button
                         onClick={handleReschedule}
-                        disabled={!canReschedule || !has24hNotice || !selectedSlot || loading}
+                        disabled={!canReschedule || isAlreadyPast || !has24hNotice || !selectedSlot || loading}
                     >
                         {loading ? (
                             <>

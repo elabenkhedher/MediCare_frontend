@@ -368,13 +368,15 @@ export default function AppointmentsPage() {
                             apt.status === "confirmed" ? "bg-emerald-100 text-emerald-700" :
                               apt.status === "pending" ? "bg-amber-100 text-amber-700" :
                                 apt.status === "completed" ? "bg-blue-100 text-blue-700" :
-                                  apt.status === "cancelled" ? "bg-rose-100 text-rose-700" : "bg-muted text-muted-foreground"
+                                  apt.status === "missed" ? "bg-purple-100 text-purple-700" :
+                                    apt.status === "cancelled" ? "bg-rose-100 text-rose-700" : "bg-muted text-muted-foreground"
                           )}
                         >
                           {apt.status === 'confirmed' ? 'Confirmé' :
                             apt.status === 'pending' ? 'En attente' :
                               apt.status === 'completed' ? 'Terminé' :
-                                apt.status === 'cancelled' ? 'Annulé' : apt.status}
+                                apt.status === 'missed' ? 'Non honoré' :
+                                  apt.status === 'cancelled' ? 'Annulé' : apt.status}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right pr-8">

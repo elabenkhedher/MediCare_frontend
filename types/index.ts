@@ -1,4 +1,5 @@
 export interface User {
+  is_online: any
   id: string
   email: string
   first_name: string
@@ -127,6 +128,8 @@ export interface MedicalDossier {
 }
 
 export interface Appointment {
+  original_date: any
+  reschedule_count: number
   id: string
   patient: number
   doctor: number
@@ -136,7 +139,7 @@ export interface Appointment {
   date: string
   start_time: string
   end_time: string
-  status: "pending" | "confirmed" | "completed" | "cancelled"
+  status: "pending" | "confirmed" | "completed" | "cancelled" | "missed"
   appointment_type: "normal" | "urgent" | "follow_up" | "emergency"
   reason: string
   notes?: string

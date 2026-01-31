@@ -17,6 +17,12 @@ import { cn } from "@/lib/utils"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 
+/**
+ * AuditLogDashboard Component
+ * Displays a dashboard for administrators to view and filter system audit logs.
+ */
+
+// Filter options for different activity categories
 const CATEGORY_OPTIONS = [
     { value: "all", label: "Toutes catégories" },
     { value: "auth", label: "Authentification" },
@@ -35,6 +41,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 }
 
 export function AuditLogDashboard() {
+    // Local state for storing logs and pagination data
     const [logs, setLogs] = useState<AuditLog[]>([])
     const [loading, setLoading] = useState(true)
     const [exporting, setExporting] = useState(false)
@@ -42,16 +49,19 @@ export function AuditLogDashboard() {
     const [currentPage, setCurrentPage] = useState(1)
     const { toast } = useToast()
 
+    // Filter state for the audit log query
     const [filters, setFilters] = useState<AuditLogFilters>({
         category: "",
         search: "",
         page: 1
     })
 
+    // Load logs whenever filters change
     useEffect(() => {
         loadLogs()
     }, [filters])
 
+// Fetches audit logs from the API based on current filters.
     const loadLogs = async () => {
         try {
             setLoading(true)
@@ -59,6 +69,7 @@ export function AuditLogDashboard() {
             setLogs(response.results)
             setTotalCount(response.count)
         } catch (error: any) {
+            // Handle unauthorized access or general errors
             if (error.response?.status === 403) {
                 toast({
                     variant: "destructive",
@@ -77,6 +88,7 @@ export function AuditLogDashboard() {
         }
     }
 
+    // Exports the filtered audit logs to a CSV file.
     const handleExport = async () => {
         try {
             setExporting(true)
@@ -95,6 +107,8 @@ export function AuditLogDashboard() {
             setExporting(false)
         }
     }
+
+    // Updates the current page and triggers a new data fetch.
 
     const handlePageChange = (newPage: number) => {
         setCurrentPage(newPage)
@@ -248,7 +262,6 @@ export function AuditLogDashboard() {
                             </Table>
                         </div>
 
-                        {/* Pagination */}
                         {totalPages > 1 && (
                             <div className="flex items-center justify-between mt-8 animate-in slide-in-from-bottom-2">
                                 <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 italic ml-2">

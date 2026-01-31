@@ -40,6 +40,7 @@ export default function AppointmentDetailPage() {
             case 'completed':
                 return 'default'
             case 'cancelled':
+            case 'missed':
                 return 'destructive'
             case 'pending':
             default:
@@ -55,6 +56,8 @@ export default function AppointmentDetailPage() {
                 return 'Terminé'
             case 'cancelled':
                 return 'Annulé'
+            case 'missed':
+                return 'Non honoré'
             case 'pending':
                 return 'En attente'
             default:

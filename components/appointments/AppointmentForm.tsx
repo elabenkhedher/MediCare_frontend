@@ -52,6 +52,19 @@ export function AppointmentForm({ patientId, doctorId, onSuccess }: AppointmentF
     try {
       setLoading(true)
 
+      // Rule: Prevent scheduling in the past
+      if (formData.date && formData.start_time) {
+        const [ny, nm, nd] = formData.date.split("-").map(Number)
+        const [nh, nmin] = formData.start_time.split(":").map(Number)
+        const newDateTime = new Date(ny, nm - 1, nd, nh, nmin)
+        const now = new Date()
+
+        if (newDateTime <= now) {
+          setError("La date et l'heure du rendez-vous doivent être dans le futur")
+          return
+        }
+      }
+
       // Calculate end time based on type
       let calculatedEndTime = ""
       if (formData.start_time) {

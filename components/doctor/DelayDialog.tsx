@@ -27,11 +27,22 @@ export function DelayDialog({ onSuccess }: DelayDialogProps) {
     const handleReportDelay = async (minutes: number) => {
         try {
             setLoading(true)
-            await appointmentService.reportDelay(minutes)
-            toast({
-                title: "Retard signalé",
-                description: `Votre planning a été décalé de ${minutes} minutes. Les patients ont été notifiés.`,
-            })
+            const result = await appointmentService.reportDelay(minutes)
+            const shifted = result.updated_count || 0
+            const notified = result.notified_count || 0
+
+            if (shifted === 0) {
+                toast({
+                    variant: "default",
+                    title: "Information",
+                    description: `Aucun rendez-vous à décaler pour le reste de la journée.`,
+                })
+            } else {
+                toast({
+                    title: "Retard signalé",
+                    description: `${shifted} rendez-vous décalés. ${notified} patients notifiés via FCM.`,
+                })
+            }
             setOpen(false)
             onSuccess?.()
         } catch (error) {

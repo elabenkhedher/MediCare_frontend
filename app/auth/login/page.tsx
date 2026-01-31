@@ -11,22 +11,36 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useAuth } from "@/context/AuthContext"
 import { Eye, EyeOff, Lock, Mail, AlertCircle, Shield, FileText, Clock } from "lucide-react"
 
+/**
+ * LoginPage Component
+ * Handles user authentication by providing a login form.
+ */
 export default function LoginPage() {
+  // State for tracking loading status during login request
   const [loading, setLoading] = useState(false)
+  // State for toggling password visibility
   const [showPassword, setShowPassword] = useState(false)
+  // State for displaying error messages
   const [error, setError] = useState<string | null>(null)
+
+  // Credentials state for email and password inputs
   const [credentials, setCredentials] = useState({
     email: "",
     password: "",
   })
-  
+
   const router = useRouter()
   const { login } = useAuth()
 
+  /**
+   * Handles the login form submission.
+   * Validates input, calls the login service, and redirects on success.
+   */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
 
+    // Basic validation
     if (!credentials.email || !credentials.password) {
       setError("Veuillez remplir tous les champs")
       return
@@ -34,7 +48,9 @@ export default function LoginPage() {
 
     try {
       setLoading(true)
+      // Attempt login via AuthContext
       await login(credentials.email, credentials.password)
+      // Redirect to dashboard upon successful login
       router.push("/dashboard")
     } catch (err: any) {
       console.error("Login Error:", err)
@@ -44,6 +60,9 @@ export default function LoginPage() {
     }
   }
 
+  /**
+   * Generic input handler for credential fields.
+   */
   const handleInputChange = (field: keyof typeof credentials) => (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -55,7 +74,6 @@ export default function LoginPage() {
       {/* Animated Background Elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-emerald-400/20 blur-[100px] animate-pulse" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-400/20 blur-[100px] animate-pulse delay-1000" />
-      {/* Right side - Login Form */}
       <div className="flex-1 flex items-center justify-center p-6">
         <Card className="w-full max-w-md glass border border-white/20 shadow-2xl rounded-[2.5rem] overflow-hidden backdrop-blur-sm">
           {/* Mobile header */}
@@ -199,9 +217,9 @@ export default function LoginPage() {
                 </div>
               </div>
             </form>
-              <p className="text-center text-xs text-gray-400 mt-3 font-medium">
-                © {new Date().getFullYear()} MediCareHub. Tous droits réservés.
-              </p>
+            <p className="text-center text-xs text-gray-400 mt-3 font-medium">
+              © {new Date().getFullYear()} MediCareHub. Tous droits réservés.
+            </p>
           </CardContent>
         </Card>
       </div>
