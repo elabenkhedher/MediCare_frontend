@@ -9,6 +9,7 @@ import { AppointmentForm } from "@/components/appointments"
 import api from "@/lib/api"
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
+import { notificationService, Notification } from "@/services/notification.service"
 
 interface Appointment {
   id: string
@@ -41,7 +42,7 @@ export default function SecretaryDashboardPage() {
   const { user } = useCurrentUser()
   const [statsPeriod, setStatsPeriod] = useState("daily")
   const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [tasks, setTasks] = useState<string[]>([])
+  const [tasks, setTasks] = useState<Notification[]>([])
   const [stats, setStats] = useState([
     {
       title: "Rendez-vous",
@@ -317,6 +318,10 @@ export default function SecretaryDashboardPage() {
       const allUsers = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data.results || [])
       setDoctors(allUsers.filter((u: any) => u.role === 'doctor'))
       setPatients(allUsers.filter((u: any) => u.role === 'patient'))
+
+      // Fetch notifications for tasks
+      const notifications = await notificationService.getNotifications()
+      setTasks(notifications)
 
     } catch (error) {
       console.error("Fetch error", error)
@@ -812,14 +817,60 @@ export default function SecretaryDashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {tasks.length > 0 ? tasks.map((task, index) => (
-                  <div key={index} className="flex items-center gap-3 p-3 bg-white/40 rounded-xl border border-border/50 text-sm font-medium">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    {task}
+              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+                {tasks.length > 0 ? tasks.map((task) => (
+                  <div
+                    key={task.id}
+                    className={cn(
+                      "flex items-start gap-3 p-3 rounded-xl border text-sm transition-all hover:shadow-md cursor-pointer",
+                      task.is_read
+                        ? "bg-white/20 border-border/30 opacity-60"
+                        : "bg-white/40 border-border/50"
+                    )}
+                    onClick={async () => {
+                      if (!task.is_read) {
+                        await notificationService.markAsRead(task.id)
+                        setTasks(prev => prev.map(t => t.id === task.id ? { ...t, is_read: true } : t))
+                      }
+                    }}
+                  >
+                    <span className={cn(
+                      "h-2 w-2 rounded-full mt-1.5 flex-shrink-0",
+                      task.notification_type === 'appointment' ? "bg-blue-500" :
+                        task.notification_type === 'chat' ? "bg-green-500" :
+                          task.notification_type === 'stock' ? "bg-amber-500" :
+                            "bg-primary"
+                    )} />
+                    <div className="flex-1 min-w-0">
+                      <p className={cn("font-semibold truncate", !task.is_read && "text-foreground")}>
+                        {task.title}
+                      </p>
+                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                        {task.body}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={cn(
+                          "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded",
+                          task.notification_type === 'appointment' ? "bg-blue-100 text-blue-700" :
+                            task.notification_type === 'chat' ? "bg-green-100 text-green-700" :
+                              task.notification_type === 'stock' ? "bg-amber-100 text-amber-700" :
+                                "bg-primary/10 text-primary"
+                        )}>
+                          {task.notification_type_display}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(task.created_at).toLocaleString('fr-FR', {
+                            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                    {!task.is_read && (
+                      <span className="h-2 w-2 rounded-full bg-primary animate-pulse flex-shrink-0" title="Non lu" />
+                    )}
                   </div>
                 )) : (
-                  <p className="text-sm font-medium text-muted-foreground italic px-2">Aucune tâche en attente</p>
+                  <p className="text-sm font-medium text-muted-foreground italic px-2">Aucune notification récente</p>
                 )}
               </div>
             </CardContent>

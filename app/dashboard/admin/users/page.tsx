@@ -136,12 +136,16 @@ export default function AdminUsersPage() {
                 title: "Succès",
                 description: "Utilisateur supprimé avec succès",
             })
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to delete user:', error)
+            let errorMsg = "Erreur lors de la suppression de l'utilisateur"
+            if (error.response?.data?.error) {
+                errorMsg = error.response.data.error
+            }
             toast({
                 variant: "destructive",
                 title: "Erreur",
-                description: "Erreur lors de la suppression de l'utilisateur",
+                description: errorMsg,
             })
         } finally {
             setUserToDelete(null)

@@ -49,12 +49,33 @@ export function useSmartNotifications({ isInConsultation }: UseSmartNotification
     }, [isInConsultation, toast]);
 
     const playNotificationSound = (type: 'normal' | 'urgent') => {
-        const audio = new Audio(
-            type === 'urgent'
-                ? '/sounds/urgent_alert.mp3'
-                : '/sounds/message_alert.mp3'
-        );
-        audio.play().catch(e => console.error("Error playing sound:", e));
+        try {
+            const audio = new Audio(
+                type === 'urgent'
+                    ? '/sounds/urgent_alert.mp3'
+                    : '/sounds/message_alert.mp3'
+            );
+
+            // Set volume and preload
+            audio.volume = 0.5;
+
+            const playPromise = audio.play();
+
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    // Autoplay was prevented or file not found
+                    if (error.name === 'NotAllowedError') {
+                        console.warn("[Notifications] Audio play blocked: User must interact with the page first.");
+                    } else if (error.name === 'NotSupportedError') {
+                        console.warn(`[Notifications] Audio source failed to load. Check if file exists: ${audio.src}`);
+                    } else {
+                        console.error("[Notifications] Audio playback error:", error);
+                    }
+                });
+            }
+        } catch (err) {
+            console.error("[Notifications] Failed to create audio object:", err);
+        }
     };
 
     const resetCounts = () => {
